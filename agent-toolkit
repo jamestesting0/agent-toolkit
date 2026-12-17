@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+"""Install the staged toolkit once per user, with reversible links or copies."""
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import stat
+import subprocess
+import sys
+from contextlib import ExitStack
+from pathlib import Path
+from tempfile import TemporaryDirectory, mkdtemp
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
+
+ROOT = Path(__file__).resolve().parent
+HOME = Path.home()
+STATE = HOME / ".local/share/agent-toolkit"
+CURRENT = STATE / "current"
+RECORD = STATE / "install.json"
+HOSTS = ("codex", "claude", "antigravity", "cursor")
+CODEX_HOME = Path(os.getenv("CODEX_HOME") or HOME / ".codex").absolute()
+DEEP_INIT = "manual/deep-init"
+PRIVATE_SKILLS = {
+    "codex": CODEX_HOME / "skills",
+    "claude": HOME / ".claude/skills",
+    "cursor": HOME / ".cursor/skills",
+}
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+
+def copy_resource(source, dest):
+    if source.is_dir():
+        shutil.copytree(source, dest, symlinks=True)
+    else:
+        shutil.copy2(source, dest)
+
+
+def stage_deep_init(bundle):
+    # Codex uses agents/openai.yaml. Claude Code and Cursor read the frontmatter.
+    dest = bundle / DEEP_INIT
+    source = ROOT / DEEP_INIT
+    (dest / "agents").mkdir(parents=True)
+    shutil.copy2(source / "agents/openai.yaml", dest / "agents/openai.yaml")
+    skill = dest / "SKILL.md"
+    text = (source / "SKILL.md").read_text(encoding="utf-8")
+    if not text.startswith("---\n"):
+        raise SystemExit("Missing Deep Init frontmatter")
+    skill.write_text(
+        "---\ndisable-model-invocation: true\n" + text[4:], encoding="utf-8"
+    )
+
+
+def stage(bundle, names, policy=True):
+    if policy:
+        shutil.copy2(ROOT / "instructions/AGENTS.md", bundle / "AGENTS.md")
+    for name in names:
+        source = ROOT / "skills" / name
+        target = bundle / "skills" / name
+        target.mkdir(parents=True)
+        shutil.copy2(source / "SKILL.md", target / "SKILL.md")
+        for item in ("agents", "references", "scripts", "assets", "LICENSE"):
+            if (source / item).exists():
+                copy_resource(source / item, target / item)
+
+
+def matches_copy(path, source):
+    # Reject links and Windows junctions before walking a managed directory.
+    info = path.lstat()
+    if (
+        stat.S_ISLNK(info.st_mode)
+        or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    ):
+        return False
+    if source.is_file():
+        return stat.S_ISREG(info.st_mode) and path.read_bytes() == source.read_bytes()
+    return (
+        stat.S_ISDIR(info.st_mode)
+        and {p.name for p in path.iterdir()} == {p.name for p in source.iterdir()}
+        and all(matches_copy(path / p.name, p) for p in source.iterdir())
+    )
+
+
+def digest(directory):
+    result = hashlib.sha256()
+    for path in sorted(directory.rglob("*")):
+        if path.is_symlink():
+            raise SystemExit(f"Unexpected link in runtime: {path}")
+        if path.is_file():
+            result.update(str(path.relative_to(directory)).encode() + b"\0")
+            result.update(hashlib.sha256(path.read_bytes()).digest())
+    return result.hexdigest()
+
+
+def targets(hosts, names, policy):
+    links = {}
+    for name in names:
+        resource = f"skills/{name}"
+        if any(host != "claude" for host in hosts):
+            links[HOME / ".agents" / resource] = resource
+        if "claude" in hosts:
+            links[HOME / ".claude" / resource] = resource
+    if policy:
+        destinations = {
+            "codex": CODEX_HOME / "AGENTS.md",
+            "claude": HOME / ".claude/CLAUDE.md",
+            "antigravity": HOME / ".gemini/config/AGENTS.md",
+        }
+        for host in hosts:
+            if host in destinations:
+                links[destinations[host].absolute()] = "AGENTS.md"
+    return {str(path): resource for path, resource in links.items()}
+
+
+def check_install(record):
+    errors = []
+    for name, resource in record["links"].items():
+        path = Path(name)
+        if record.get("copies"):
+            if not path.exists() or not matches_copy(path, CURRENT / resource):
+                errors.append(f"Missing or changed copy: {path}")
+        elif (
+            not path.is_symlink()
+            or path.readlink() != CURRENT / resource
+            or not path.exists()
+        ):
+            errors.append(f"Missing or changed link: {path}")
+    for backup in record["backups"].values():
+        if not os.path.lexists(backup):
+            errors.append(f"Missing backup: {backup}")
+    if CURRENT.is_symlink() or digest(CURRENT) != record["digest"]:
+        errors.append(f"Installed files changed: {CURRENT}")
+    if errors:
+        raise SystemExit("\n".join(errors))
+
+
+def move(source, destination, undo):
+    if os.path.lexists(destination):
+        raise SystemExit(f"Cannot overwrite {destination}")
+    source.rename(destination)
+    undo.callback(destination.rename, source)
+
+
+def apply(record, new, bundle, work):
+    copies = new and new.get("copies")
+    if copies:
+        for i, resource in enumerate(new["links"].values()):
+            copy_resource(bundle / resource, work / f"copy-{i}")
+    # Roll back in reverse order if a rename, link or verification fails.
+    with ExitStack() as undo:
+        if record:
+            check_install(record)
+            if not new or copies:
+                for i, name in enumerate(record["links"]):
+                    move(Path(name), work / f"link-{i}", undo)
+                    if not new and name in record["backups"]:
+                        move(Path(record["backups"][name]), Path(name), undo)
+            move(CURRENT, work / "previous", undo)
+            move(RECORD, work / "old.json", undo)
+        if new:
+            move(bundle, CURRENT, undo)
+            if not record or copies:
+                for i, (name, resource) in enumerate(new["links"].items()):
+                    path = Path(name)
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    if not record and name in new["backups"]:
+                        move(path, Path(new["backups"][name]), undo)
+                    if copies:
+                        move(work / f"copy-{i}", path, undo)
+                    else:
+                        path.symlink_to(CURRENT / resource)
+                        undo.callback(path.unlink)
+            check_install(new)
+            pending = work / "new.json"
+            pending.write_text(json.dumps(new, indent=2))
+            move(pending, RECORD, undo)
+        undo.pop_all()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("stage", help="prepare a temporary runtime bundle")
+    install = commands.add_parser("install")
+    install.add_argument(
+        "--copy",
+        action="store_true",
+        default=os.name == "nt",
+        help="install copies instead of links (default on Windows)",
+    )
+    install.add_argument(
+        "--with-deep-init",
+        action="store_true",
+        help="register the manual Deep Init command in Codex, Claude Code or Cursor",
+    )
+    install.add_argument("--agents", nargs="+", choices=HOSTS, default=HOSTS)
+    available = sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md"))
+    install.add_argument("--skills", nargs="+", choices=available, default=available)
+    install.add_argument(
+        "--instructions", action="store_true", help="also install personal policy files"
+    )
+    install.add_argument(
+        "--replace", action="store_true", help="back up and replace conflicting paths"
+    )
+    install.add_argument(
+        "--dry-run", action="store_true", help="preview destinations only"
+    )
+    update = commands.add_parser("update")
+    update.add_argument(
+        "--local", action="store_true", help="use this checkout without pulling"
+    )
+    commands.add_parser("status")
+    commands.add_parser("uninstall")
+    args = parser.parse_args()
+    if args.action == "stage":
+        bundle = Path(mkdtemp(prefix="agent-toolkit."))
+        try:
+            stage(bundle, available)
+            print(bundle)
+        except BaseException:
+            shutil.rmtree(bundle)
+            raise
+        return
+    if args.action == "status" or getattr(args, "dry_run", False):
+        return run(args, parser)
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (STATE / "lock").open("a") as lock:
+        if os.name == "nt":
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        run(args, parser)
+
+
+def run(args, parser):
+    record = json.loads(RECORD.read_text()) if RECORD.exists() else None
+
+    if record:
+        print("Installed:", record["revision"], "/", ", ".join(record["hosts"]))
+        print("Skills:", ", ".join(record["skills"]))
+        if DEEP_INIT in record["links"].values():
+            print("Manual command: deep-init")
+        print("Instructions:", "managed" if record["policy"] else "manual")
+        check_install(record)
+    elif args.action in ("status", "uninstall"):
+        print("No managed installation.")
+        return
+    elif args.action == "update":
+        parser.error("Run install first.")
+
+    if args.action == "status":
+        print("Installation verified. Checkout:", git("rev-parse", "--short", "HEAD"))
+        return
+    if args.action == "install":
+        copies = args.copy
+        hosts = sorted(set(args.agents))
+        names = sorted(set(args.skills))
+        links = targets(hosts, names, args.instructions)
+        if args.with_deep_init:
+            if "antigravity" in hosts:
+                message = f"Antigravity: invoke Deep Init by path at {ROOT / DEEP_INIT / 'SKILL.md'}"
+                if hosts == ["antigravity"]:
+                    parser.error(message)
+                print(message)
+            for host in hosts:
+                if host in PRIVATE_SKILLS:
+                    links[str(PRIVATE_SKILLS[host] / "deep-init")] = DEEP_INIT
+        if record:
+            if (
+                record["links"] != links
+                or record["hosts"] != hosts
+                or (copies and not record.get("copies"))
+            ):
+                parser.error("Uninstall before changing the selection.")
+            print("Already installed. Use update to refresh.")
+            return
+        backups = {}
+        action = "Copy:" if copies else "Link:"
+        for i, (name, resource) in enumerate(links.items()):
+            if os.path.lexists(name):
+                backups[name] = str(STATE / f"backup-{i}")
+            print("Conflict:" if name in backups else action, name, "->", resource)
+        if args.instructions and "cursor" in hosts:
+            print("Cursor: merge the personal policy manually in User Rules.")
+        if args.dry_run:
+            return
+        if backups and not args.replace:
+            parser.error(
+                "Existing paths left intact. Review conflicts before using --replace."
+            )
+    elif args.action == "update":
+        if not args.local:
+            if git("branch", "--show-current") != "main" or git(
+                "status", "--porcelain"
+            ):
+                parser.error(
+                    "Update needs a clean main checkout. Use --local for a local build."
+                )
+            git("pull", "--ff-only", "origin", "main")
+            if git("rev-parse", "HEAD") != git("rev-parse", "FETCH_HEAD"):
+                parser.error(
+                    "Local main has unpublished commits. Use --local to install them."
+                )
+        copies = record.get("copies", False)
+        hosts, names = record["hosts"], record["skills"]
+        links, backups = record["links"], record["backups"]
+
+    with TemporaryDirectory(dir=STATE) as tmp:
+        work = Path(tmp)
+        if args.action == "uninstall":
+            apply(record, None, None, work)
+            print("Removed managed files and restored original paths.")
+            return
+        bundle = work / "bundle"
+        bundle.mkdir()
+        stage(bundle, names, "AGENTS.md" in links.values())
+        if DEEP_INIT in links.values():
+            stage_deep_init(bundle)
+        revision = git("rev-parse", "--short", "HEAD")
+        if git("status", "--porcelain"):
+            revision += "+local"
+        new = dict(
+            copies=copies,
+            hosts=hosts,
+            skills=names,
+            links=links,
+            backups=backups,
+            policy="AGENTS.md" in links.values(),
+            revision=revision,
+            digest=digest(bundle),
+        )
+        if new != record:
+            apply(record, new, bundle, work)
+        print("Verified", revision, "in", STATE)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+        sys.exit(f"Toolkit: {exc}")

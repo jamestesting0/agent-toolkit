@@ -94,3 +94,45 @@ Forgiveness is one possible reading if the wider story establishes a prior confl
 A prerequisite is something you need to know, have, or complete before you can do something else—for example, knowing multiplication before learning long division.
 
 **Choice illustrated.** A simple question needs no headings, table, glossary, source hunt, or appended teaching plan. Rich reference material should improve judgment, not inflate every answer.
+
+## 7. Faster tests, same wait
+
+**Request.** “We cut the unit tests in half. Why am I still waiting eight minutes to merge? Walk me through the numbers.”
+
+**Example answer**
+
+You still wait eight minutes because both test suites start together and both must pass. The unit tests now finish in three minutes instead of six, but integration tests still take eight. You’ll learn about unit failures sooner. To merge sooner, investigate the integration tests first.
+
+### Where the minutes went
+
+| Required check | Before | After |
+| --- | ---: | ---: |
+| Unit tests | 6 min | 3 min |
+| Integration tests | 8 min | 8 min |
+| Earliest merge if both pass | 8 min | 8 min |
+
+The checks overlap, so the later finish determines the wait. The unit tests used to finish two minutes before integration tests. Now they finish five minutes before integration tests.
+
+### Would more workers help?
+
+Only if they shorten the work you’re waiting for. Check how much of those eight minutes goes into starting the database and how much goes into running tests. Splitting tests across workers can help with the second part. Each worker may still need its own database setup.
+
+**Choice illustrated.** Answer the timing puzzle before introducing the mechanics. Keep the measured outcome separate from the proposed investigation.
+
+## 8. A decision after partial success
+
+**Request.** “The bot said posting failed. Should I reserve the slot again? Explain what happened.” The saved record confirms the reservation and the message service rejected the post.
+
+**Example answer**
+
+**Keep the existing reservation.** Your slot is already saved. Only the announcement failed. Confirm that the saved booking matches your account, match and slot before retrying the announcement.
+
+### Why the bot showed an error
+
+Saving the slot and posting the message are separate steps. The bot saved your booking, then the message service rejected the announcement. The error describes the last step. Your booking remains in the database.
+
+### What to check before retrying
+
+Use the reservation ID to look up the booking. An old message can refer to a previous match. If the saved details differ, ask the organizer to check the booking before posting anything.
+
+**Choice illustrated.** A missing announcement alone would leave the booking uncertain. The confirmed record is what makes the recommendation possible.

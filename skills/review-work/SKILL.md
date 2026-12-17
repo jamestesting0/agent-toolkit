@@ -41,7 +41,8 @@ finding. If both callers announce success, show how the unmatched write reaches 
 A gate can be solo. When independent review is explicitly requested and permitted, use one
 read-only reviewer. Give them the request, scope, exact revision or plan, relevant evidence and
 constraints. Ask for a counterexample and a verdict without suggesting the expected answer. Include
-local changes the reviewer otherwise cannot see. Confirm findings against the integrated result.
+local changes the reviewer otherwise cannot see. Verify outside findings against the integrated
+result just as you would your own. A reviewer’s suggestion alone does not expand the agreed scope.
 If independence is unavailable, give the solo assessment and mark required independent approval
 inconclusive. Never silently replace a requested model.
 
@@ -54,8 +55,10 @@ or required, within the authorized scope.
 ## Return a verdict
 
 For a gate, lead with Pass, Fail or Inconclusive. For a focused review, answer the specific question
-first. Group blockers by cause with severity, file and line or other location, trigger,
-impact and evidence. Identify the smallest missing check when evidence is insufficient. A known
-failure remains a failure even with other checks pending. State the scope of a pass without inventing findings.
+first. Explain what the verdict means for the requested decision before listing technical evidence.
+Group blockers by cause with severity, file and line or other location, trigger,
+impact and evidence. For each confirmed blocker still open, recommend a concrete remedy and how to
+verify it. When evidence is insufficient, identify the smallest check that would settle the question.
+A known failure remains a failure even with other checks pending. State the scope of a pass without inventing findings.
 A review-only task ends here. Continue any separately authorized follow-through. Approval alone
 grants no permission to merge or deploy.

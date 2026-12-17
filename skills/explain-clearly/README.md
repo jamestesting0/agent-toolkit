@@ -6,7 +6,7 @@ The skill's name is **`explain-clearly`**. [`SKILL.md`](SKILL.md) is the entry p
 
 ## Install
 
-Use the [toolkit staging instructions](../../README.md). The [standalone installation records](docs/installation.md) describe earlier releases.
+Use the [toolkit staging instructions](../../INSTALL.md). The [standalone installation records](docs/installation.md) describe earlier releases.
 
 ## Example: one object or two?
 

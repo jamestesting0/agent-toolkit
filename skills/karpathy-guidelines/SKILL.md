@@ -25,8 +25,8 @@ unnecessary if every change already flows through a reliable update path.
 ## Choose a design
 
 For a change to ownership, storage, compatibility or a boundary shared by multiple callers, use the
-[architecture guide](references/architecture.md). A planning request can end with a recommendation.
-For routine edits, keep the reasoning local.
+[architecture guide](references/architecture.md). For a design question, recommend a design and
+explain why it fits. For routine edits, keep the reasoning local.
 
 - Start with a direct change to the existing path. When there is a real choice, compare viable options on the
   same case. First rule out designs that break requirements or guarantees. Then weigh clarity, failure modes,
@@ -35,6 +35,11 @@ For routine edits, keep the reasoning local.
   If the goal is already met, show the evidence and avoid redundant changes.
 - Keep a shared rule in one place. Keep independent behavior separate even when it looks similar. Check every
   affected caller before changing a shared contract.
+
+Separate engineering choices from product requirements. For example, when speeding up a leaderboard,
+check its freshness requirements and measure the slow query. If an index meets the target
+while keeping results current, choose it. If the only viable speedup would show stale rankings, explain
+the expected delay and ask whether that is acceptable before changing the guarantee.
 
 If one kind of post needs its ID saved, see whether the existing publisher can return the delivered message.
 The caller can record the ID without duplicating formatting, delivery, or error handling.

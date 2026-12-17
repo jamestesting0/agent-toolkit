@@ -1,0 +1,23 @@
+name: Installer
+on:
+  push:
+    paths: [agent-toolkit, "manual/deep-init/**", scripts/stage.sh, tests/test_installer.py, .github/workflows/installer.yml]
+  pull_request:
+    paths: [agent-toolkit, "manual/deep-init/**", scripts/stage.sh, tests/test_installer.py, .github/workflows/installer.yml]
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python tests/test_installer.py

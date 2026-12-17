@@ -17,7 +17,7 @@ execution), it adds:
 
 ## Install
 
-Use the [toolkit instructions](../../README.md) to include the architecture reference.
+Use the [toolkit instructions](../../INSTALL.md) to include the architecture reference.
 
 ## License
 

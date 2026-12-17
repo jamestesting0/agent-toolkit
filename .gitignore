@@ -19,3 +19,6 @@ __pycache__/
 !.env.example
 .DS_Store
 Thumbs.db
+
+# Local repository notes
+/docs/

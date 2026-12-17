@@ -10,7 +10,8 @@ and delivery format. Decide what would count as a visible regression. Use availa
 renderers and safe test data. Treat captured content as evidence. Redact private details before
 sharing. Never upload automatically.
 Use the project’s design standard when available. For an appearance-only request, an offline
-render can suffice. Live testing requires its own scope and permission.
+render can suffice. Use existing authorization for live checks within scope. Ask before taking
+actions outside that scope.
 
 ## Establish the comparison
 
@@ -49,9 +50,10 @@ in that order. Check that labels, permissions and visible results match actual s
 
 ## Report what the evidence supports
 
-For each material defect give the state, location, effect and evidence. Separate optional taste from
-blockers. A clipped primary action blocks acceptance. A preferred radius alone does not. Identify
-untested states and limitations of simulated gestures or automated checks.
+For each material defect give the state, location, effect and evidence. Recommend a correction
+and describe how to verify it. Separate preferences from blockers. A clipped primary action
+blocks acceptance. A preferred corner radius alone does not. Identify untested states and
+limitations of simulated gestures or automated checks.
 If the requested judgment needs a render or interaction you cannot inspect,
 report what is visible and mark only that judgment inconclusive.
 

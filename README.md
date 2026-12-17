@@ -1,31 +1,24 @@
 # Agent Toolkit
 
-Personal instructions and portable skills for engineering, research and technical communication.
-The personal policy lives in [instructions/AGENTS.md](instructions/AGENTS.md). You can also use each skill independently.
+Seven everyday skills and one optional setup tool for Codex, Claude Code, Antigravity and Cursor.
 
-| Skill | Try asking |
-| --- | --- |
-| [Deep Init](skills/deep-init/SKILL.md) | “Prepare this repo for the next maintainer. Where do I add a feature, and which local rules and checks matter?” |
-| [Research](skills/research/SKILL.md) | “Study how established projects handle this before we pick an architecture. Which assumptions transfer?” |
-| [Karpathy Guidelines](skills/karpathy-guidelines/SKILL.md) | “Should the scheduled job share the interactive handler? Choose the cleanest boundary.” |
-| [Optimize](skills/optimize/SKILL.md) | “Where are we losing time in CI?” or “Make this command faster without returning stale data.” |
-| [Review Work](skills/review-work/SKILL.md) | “Gate review this change. Try to disprove each finding.” |
-| [UI Clarity](skills/ui-clarity/SKILL.md) | “Show me a quieter layout that keeps the map and filters.” |
-| [Visual Review](skills/visual-review/SKILL.md) | “Compare both versions at phone width. Can I still edit and get back?” |
-| [Explain Clearly](skills/explain-clearly/SKILL.md) | “Walk me through one request and show where the state changes.” |
+## Install
 
-## Try a local copy
+Paste this into your coding agent.
 
-From the checkout run `./scripts/stage.sh`. It prints a fresh temporary directory containing
-`AGENTS.md` and one folder per skill under `skills/`. It leaves active settings alone. Inspect the output before using it. The Markdown skills need no plugin or running service.
+```text
+Install the seven default skills from https://github.com/jamestesting0/agent-toolkit
+for the agent I’m using now. Clone or reuse the repo outside my project. Follow INSTALL.md.
+Preview first, leave personal instructions alone and ask before replacing anything.
+Verify the installation and tell me where you put it.
+```
 
-1. Start with an empty test project outside this checkout. Copy the desired staged skill folders
-   into the agent's project skills directory. Keep each folder name and its contents together.
-2. Review the staged personal policy before adopting it. It reflects James's preferences. Use a
-   disposable profile or merge the relevant parts into existing instructions. Preserve local rules.
-3. Open a fresh session and check discovery, activation and the ability to read references.
-   Try “Explain how retry works” and “Implement retry” to check that the agent distinguishes intent.
-4. For updates compare against the previous staged files and preserve local edits. Remove only
-   copies you installed and restore saved settings to roll back. Avoid duplicate user and project copies.
+Start a fresh session after installation.
 
-See the [host notes](docs/hosts.md) for setup and [source history](docs/sources.md) for attribution.
+## Skills
+
+[Research](skills/research/SKILL.md) · [Karpathy Guidelines](skills/karpathy-guidelines/SKILL.md) · [Optimize](skills/optimize/SKILL.md) · [Review Work](skills/review-work/SKILL.md) · [UI Clarity](skills/ui-clarity/SKILL.md) · [Visual Review](skills/visual-review/SKILL.md) · [Explain Clearly](skills/explain-clearly/SKILL.md)
+
+[Deep Init](INSTALL.md#deep-init) creates or refreshes `AGENTS.md`, architecture and testing guides, and local rules. It runs only when explicitly invoked.
+
+[Install, update or remove](INSTALL.md) · [Personal instructions](instructions/AGENTS.md) · [Sources](SOURCES.md)
