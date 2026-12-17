@@ -8,7 +8,8 @@ Choose the agent running the session, even when using a client like T3 Code. Use
 `--agents codex`, `--agents claude`, `--agents antigravity` or `--agents cursor`.
 Ask which agent only if the session is ambiguous. The examples install for Codex.
 Omit `--agents codex` to install for all four. To add the optional
-[Deep Init command](#deep-init), include `--with-deep-init` on the first install.
+[manual commands](#manual-commands) (Deep Init and Garden Codebase), include `--with-manual`
+on the first install (or `--manual <name>` / `--with-deep-init` for a specific command).
 
 **Windows (PowerShell or Command Prompt)**
 
@@ -73,8 +74,11 @@ and installation state live under `~/.local/share/agent-toolkit/`.
 ```
 
 Each `update` adds new default skills and removes retired ones. Installs made with `--skills`
-stay limited to the selected skills. Both modes migrate `git` to `git-master`, restore displaced
-files when a skill retires and leave Deep Init and personal instructions as configured.
+stay limited to the selected skills. Installs made with `--with-manual` (or older installs that
+enabled the full manual catalog at that revision) also add new manual commands and remove retired
+ones; explicit `--manual` or `--with-deep-init` selections stay limited to those commands. Both
+modes migrate `git` to `git-master`, restore displaced files when a skill retires and leave
+personal instructions as configured.
 A conflicting new destination stops the update. Older installs follow defaults if their recorded
 selection matches the full catalog at the installed revision. If upgrading from the old installer,
 pull the latest checkout first with `git pull --ff-only origin main` on a clean main branch.
@@ -87,20 +91,44 @@ The manager rolls back file moves on errors. Git checkout changes are separate.
 For a temporary bundle without installing anything, run `./agent-toolkit stage`. It prints the
 directory containing the policy and eight everyday skills.
 
-## Deep Init
+## Manual commands
 
-[Deep Init](manual/deep-init/SKILL.md) runs only on explicit request. You can use it directly
-from this checkout in any agent. Replace the example path with the full path to the skill.
+Manual commands run only on explicit request. You can use either one directly from this checkout
+in any agent by replacing the example path with the full path to its `SKILL.md`.
+
+### Deep Init
+
+[Deep Init](manual/deep-init/SKILL.md) creates, audits or refreshes repository guides.
 
 ```text
 Use deep-init at /path/to/agent-toolkit/manual/deep-init/SKILL.md to initialize this repository.
 ```
 
-For a native command, use the installer so it applies the client’s invocation controls. Add `--with-deep-init` to the preview and install commands.
-Use `$deep-init` in Codex or `/deep-init` in Claude Code and Cursor. Append “audit only”
-for a read-only assessment or “refresh the database guides” for a focused update.
+Append “audit only” for a read-only assessment or “refresh the database guides” for a focused update.
 
-The eight everyday skills keep their normal locations. Deep Init uses the selected clients’
+### Garden Codebase
+
+[Garden Codebase](manual/garden-codebase/SKILL.md) audits repository health and cleanliness,
+revamps messy layout or architecture in verified waves, strengthens automated checks, tidies dead
+weight and tracked clutter or turns a recurring bug into a structural guardrail. When you
+explicitly ask it to include past threads, it tracks analyzed sessions incrementally in a
+gitignored `.local/garden-codebase/` ledger.
+
+```text
+Use garden-codebase at /path/to/agent-toolkit/manual/garden-codebase/SKILL.md to audit this repository.
+```
+
+Use “audit this repo”, “audit this repo and check past threads”, “harden and tidy this repo”,
+“revamp this codebase” or “encode that mistake into the repo”.
+
+### Installing native manual commands
+
+For native commands with each client’s invocation controls, add `--with-manual` (or
+`--manual deep-init`, `--manual garden-codebase`, or `--with-deep-init`) to the preview and install
+commands. Use `$deep-init` / `$garden-codebase` in Codex, or `/deep-init` / `/garden-codebase` in
+Claude Code and Cursor.
+
+The eight everyday skills keep their normal locations. Manual commands use the selected clients’
 own skills directories under `$CODEX_HOME` (default `~/.codex`), `~/.claude` and `~/.cursor`.
-This keeps it out of shared discovery. On Antigravity use the file path above, even for a
-multi-client installation. Existing installations can also use the path without reinstalling.
+This keeps them out of shared discovery. On Antigravity use the file paths above, even for a
+multi-client installation. Existing installations can also use the paths without reinstalling.

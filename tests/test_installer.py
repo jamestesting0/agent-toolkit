@@ -91,12 +91,14 @@ class Installer(unittest.TestCase):
         self.assertFalse((self.codex / "AGENTS.md").exists())
         for base in (
             self.shared,
+            self.home / ".gemini/config/skills",
             self.claude,
             self.codex / "skills",
             self.home / ".cursor/skills",
             staged / "skills",
         ):
-            self.assertFalse((base / "deep-init").exists())
+            for manual_name in ("deep-init", "garden-codebase"):
+                self.assertFalse((base / manual_name).exists())
         for entry in (self.repo / "skills").glob("*/SKILL.md"):
             for base in (self.shared, self.claude):
                 dest = base / entry.parent.name
@@ -143,12 +145,68 @@ class Installer(unittest.TestCase):
 
     def test_manual_skill_respects_selected_host(self):
         self.cli("install", "--agents", "antigravity", "--with-deep-init", fails=True)
+        self.cli("install", "--agents", "antigravity", "--with-manual", fails=True)
+        self.cli("install", "--with-manual", "--manual", "garden-codebase", fails=True)
         self.assertFalse(self.shared.exists())
         self.cli("install", "--agents", "codex", "--with-deep-init")
         self.assertTrue((self.codex / "skills/deep-init/SKILL.md").is_file())
+        self.assertFalse((self.codex / "skills/garden-codebase").exists())
         self.assertFalse(self.claude.exists())
         self.assertFalse((self.home / ".cursor").exists())
         self.assertFalse((self.shared / "deep-init").exists())
+        self.cli("uninstall")
+
+    def test_with_manual_syncs_added_and_retired_manual_commands(self):
+        self.cli("install", "--with-manual", "--skills", "research")
+        for name in ("deep-init", "garden-codebase"):
+            self.assertFalse((self.shared / name).exists())
+            self.assertFalse((self.home / ".gemini/config/skills" / name).exists())
+            for base in (self.codex / "skills", self.claude, self.home / ".cursor/skills"):
+                installed = (base / name / "SKILL.md").read_text(encoding="utf-8")
+                self.assertIn("disable-model-invocation: true", installed.split("---", 2)[1].splitlines())
+                metadata = (base / name / "agents/openai.yaml").read_text(encoding="utf-8")
+                self.assertIn("policy:\n  allow_implicit_invocation: false", metadata)
+                if name == "garden-codebase":
+                    self.assertTrue((base / name / "references/session-ledger.md").is_file())
+        # Add a third manual command and retire garden-codebase; update should follow both.
+        shutil.copytree(self.repo / "manual/garden-codebase", self.repo / "manual/extra-cmd")
+        shutil.rmtree(self.repo / "manual/garden-codebase")
+        self.cli("update", "--local")
+        for base in (self.codex / "skills", self.claude, self.home / ".cursor/skills"):
+            self.assertTrue((base / "extra-cmd/SKILL.md").is_file())
+            self.assertFalse(os.path.lexists(base / "garden-codebase"))
+        self.cli("uninstall")
+        for base in (self.codex / "skills", self.claude, self.home / ".cursor/skills"):
+            self.assertFalse(os.path.lexists(base / "extra-cmd"))
+            self.assertFalse(os.path.lexists(base / "deep-init"))
+
+    def test_explicit_manual_selection_stays_scoped_and_legacy_full_upgrades(self):
+        # Explicit --manual selection does not pick up later manual additions.
+        self.cli("install", "--manual", "garden-codebase", "--skills", "research")
+        self.assertTrue((self.codex / "skills/garden-codebase/SKILL.md").is_file())
+        self.assertFalse((self.codex / "skills/deep-init").exists())
+        shutil.copytree(self.repo / "manual/deep-init", self.repo / "manual/later-cmd")
+        self.cli("update", "--local")
+        self.assertFalse((self.codex / "skills/later-cmd").exists())
+        self.assertFalse((self.codex / "skills/deep-init").exists())
+        self.cli("uninstall")
+        shutil.rmtree(self.repo / "manual/later-cmd")
+
+        # Legacy install that enabled the full manual catalog at its revision upgrades on update.
+        shutil.rmtree(self.repo / "manual/garden-codebase")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "single manual command baseline")
+        self.cli("install", "--with-deep-init", "--skills", "research")
+        manifest = self.home / ".local/share/agent-toolkit/install.json"
+        data = json.loads(manifest.read_text())
+        data.pop("follow_manual", None)
+        manifest.write_text(json.dumps(data))
+        shutil.copytree(ROOT / "manual/garden-codebase", self.repo / "manual/garden-codebase")
+        self.cli("update", "--local")
+        for base in (self.codex / "skills", self.claude, self.home / ".cursor/skills"):
+            self.assertTrue((base / "deep-init/SKILL.md").is_file())
+            self.assertTrue((base / "garden-codebase/SKILL.md").is_file())
+        self.assertFalse((self.shared / "garden-codebase").exists())
         self.cli("uninstall")
 
     def test_full_update_follows_catalog_and_restores_displaced_skill(self):

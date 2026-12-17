@@ -31,3 +31,9 @@ informed the guidance on naming who acts and preserving uncertainty when simplif
 - Oh My OpenAgent’s [Git](https://github.com/code-yeongyu/oh-my-openagent/blob/ae6ec0e670844ec748be34be2addf14ee02e1c87/packages/shared-skills/skills/git/SKILL.md) and [GitHub](https://github.com/code-yeongyu/oh-my-openagent/blob/ae6ec0e670844ec748be34be2addf14ee02e1c87/packages/shared-skills/skills/github/SKILL.md) skills informed branch verification and merge safeguards.
 - [GitHub’s Git Commit](https://github.com/github/awesome-copilot/blob/66ba5f9707b703ba5e699f5361e29ec86040b580/skills/git-commit/SKILL.md) covers repository conventions and unfinished operations.
 - [OpenAI’s Yeet](https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/yeet/SKILL.md) and [gstack’s Ship](https://github.com/garrytan/gstack/blob/37b3e49dfba2c55af12d7ab7d9ad1d13a7cc022b/ship/SKILL.md) informed PR preparation and release checks.
+
+## Codebase health and gardening
+
+- Lauren Tan’s [pstack](https://github.com/poteto/plugins/tree/main/pstack) (*Encode Lessons in Structure*, *Boundary Discipline*, *Type System Discipline*, *Subtract Before You Add* and the refactoring playbook) informed the enforcement ladder, behavior-pinned wave revamps and structural guardrails in `manual/garden-codebase`.
+- OpenAI’s [Harness engineering](https://openai.com/index/harness-engineering/) informed mechanical boundaries, self-correcting check failures and incremental drift cleanup.
+- John Ousterhout’s *A Philosophy of Software Design*, Michael Feathers’s *Working Effectively with Legacy Code* and Gloaguen et al., [Evaluating AGENTS.md](https://arxiv.org/abs/2602.11988), informed deep modules over shallow wrappers, characterization pinning before revamps and keeping written guides tight.

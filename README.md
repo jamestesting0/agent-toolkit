@@ -37,10 +37,12 @@ Describe the outcome in plain language. Your agent can pick the right skill for 
 | [**Git Master**](skills/git-master/SKILL.md) | “Leave my other edits alone. Check what’s going into the push.” |
 | [**Explain Clearly**](skills/explain-clearly/SKILL.md) | “Give me the answer first. Let me choose how deep to go.” |
 
-### Setting up a repository?
+### Maintaining a repository?
 
-[**Deep Init**](INSTALL.md#deep-init) maps where changes belong, which rules apply and how to verify them.
-It writes or refreshes `AGENTS.md` and project guides **only when you ask**.
+Manual commands run **only when you ask** and stay out of automatic skill discovery.
+
+- [**Deep Init**](INSTALL.md#deep-init) — maps where changes belong, which rules apply and how to verify them in `AGENTS.md` and project guides.
+- [**Garden Codebase**](INSTALL.md#garden-codebase) — audits repository health and cleanliness, revamps messy structure in verified waves, adds mechanical checks and turns recurring bugs into guardrails.
 
 ---
 
