@@ -15,17 +15,17 @@ The rules below are sufficient for a simple question. For a harder question, rea
 | --- | --- |
 | Multiple sources, citations, disputed claims, changing facts, or evidence limits | [Evidence and sources](references/evidence-and-sources.md) |
 | A long code trace, several linked questions, quantitative reasoning, or interpretation | [Explanation patterns](references/explanation-patterns.md) |
-| A concrete model for turning a difficult idea into a compact answer | The relevant example in [Worked examples](references/worked-examples.md) |
+| Examples of a standalone overview, a decision with trade-offs or a short answer | The relevant example in [Worked examples](references/worked-examples.md) |
 
 These are writing aids, not factual authorities for the user's topic. If a reference cannot be opened, use the core rules and do not imply that it was read.
 
 ## 1. Answer the actual question
 
 - Infer the reader's knowledge, purpose, and preferred language from the conversation. Without audience signals, assume a capable newcomer to this topic. Skip basics the reader already demonstrates.
-- Start with the answer or central idea in one or two sentences. Add the problem it solves when that helps explain it.
+- Start with the answer in the reader’s terms. For a complex question, connect the main cause or constraint to its practical consequence before introducing implementation details.
 - For a long request, silently identify its required questions and the facts needed to answer each. Organize around the reader's decisions or confusions, not the order of a source dump. Do not lose a requested detail while compressing.
 - Ask a question only when missing context prevents a useful, accurate answer. Otherwise state a material assumption briefly and proceed.
-- Follow explicit requests for length, format, depth, language, or examples. For a small question, use one to three sentences. For a typical explanation, use only enough text to connect the answer and example; don't pad to a word count. For a requested deep explanation, cover the necessary detail in short sections. These are defaults, not reasons to omit an essential step.
+- Follow explicit requests for length, format, depth, language, or examples. For a small question, use one to three sentences. For a typical explanation, use only enough text to connect the answer and example; don't pad to a word count. For a deep explanation, name sections after questions the reader may want to explore. Give each section enough context to be read directly after the overview. These are defaults, not reasons to omit an essential step.
 - Keep paragraphs short and focused on one idea. Stop when the question is answered; do not add a repeated conclusion, unsolicited lesson plan, quiz, or invitation to continue.
 
 ## 2. Ground the explanation
@@ -64,7 +64,9 @@ Select only the pieces the question needs:
 - Define a necessary term at its first use by what it means or does here. Expanding an acronym or stating a condition involving a term does not define it. Technical phrases can need explanation even when their individual words look familiar. Do not define jargon with more jargon.
 - For code syntax, point to the actual characters and explain their role before naming the construct. Connect vocabulary to what the reader can see in the source.
 - Define only what this reader needs. Keep standard terminology for an expert and explain unfamiliar domain-specific terms. Do not repeatedly define the same word or append a glossary that duplicates inline explanations.
-- Use one name consistently for each concept. Preserve searchable code names and standard terms so the reader can find them again.
+- Use one name consistently for each concept. Preserve searchable code names and standard terms. Keep distinct actions distinct, such as requesting a backup and verifying that it can be restored.
+- Unpack dense labels into who does what. For example, “worker retry limit” could mean how often a worker retries a job or how often a supervisor restarts the worker. Check which meaning the evidence supports before simplifying.
+- Cut filler without changing certainty. “The update might possibly have failed” becomes “The update may have failed.” A timeout alone tells you the caller stopped waiting. The update could still succeed.
 
 ## 5. Show the relationship, not just the labels
 
@@ -92,7 +94,7 @@ Before drafting, pick the one thing the reader needs to **see**: what changes, w
 
 Silently check the draft:
 
-- Does the opening answer the user's question, and can a reader follow every necessary connection?
+- Read the opening alone. Would someone who stops there draw the same conclusion, with the same confidence, as someone who reads the details? Move any condition that changes the answer up front.
 - Scan terminology separately, including comparisons, caveats, table cells, and examples. For each unfamiliar term, define it where it appears, replace it with ordinary words, or remove an unnecessary detail. A clear main explanation must not hide a new prerequisite in a side note.
 - Do the example, calculation, and code trace actually produce the stated result?
 - Are all requested parts covered, and do the evidence, scope, and citations support the exact strength of each important claim?

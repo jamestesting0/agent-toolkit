@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Install the staged toolkit once per user, with reversible per-host links."""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from contextlib import ExitStack
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parent
+HOME = Path.home()
+STATE = HOME / ".local/share/agent-toolkit"
+CURRENT = STATE / "current"
+RECORD = STATE / "install.json"
+HOSTS = ("codex", "claude", "antigravity", "cursor")
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+
+def digest(directory):
+    result = hashlib.sha256()
+    for path in sorted(directory.rglob("*")):
+        if path.is_symlink():
+            raise SystemExit(f"Unexpected link in runtime: {path}")
+        if path.is_file():
+            result.update(str(path.relative_to(directory)).encode() + b"\0")
+            result.update(hashlib.sha256(path.read_bytes()).digest())
+    return result.hexdigest()
+
+
+def targets(hosts, names, policy):
+    links = {}
+    for name in names:
+        resource = f"skills/{name}"
+        if any(host != "claude" for host in hosts):
+            links[HOME / ".agents" / resource] = resource
+        if "claude" in hosts:
+            links[HOME / ".claude" / resource] = resource
+    if policy:
+        destinations = {
+            "codex": Path(os.getenv("CODEX_HOME") or HOME / ".codex") / "AGENTS.md",
+            "claude": HOME / ".claude/CLAUDE.md",
+            "antigravity": HOME / ".gemini/config/AGENTS.md",
+        }
+        for host in hosts:
+            if host in destinations:
+                links[destinations[host].absolute()] = "AGENTS.md"
+    return {str(path): resource for path, resource in links.items()}
+
+
+def check_install(record):
+    errors = []
+    for name, resource in record["links"].items():
+        path = Path(name)
+        if (
+            not path.is_symlink()
+            or path.readlink() != CURRENT / resource
+            or not path.exists()
+        ):
+            errors.append(f"Missing or changed link: {path}")
+    for backup in record["backups"].values():
+        if not os.path.lexists(backup):
+            errors.append(f"Missing backup: {backup}")
+    if CURRENT.is_symlink() or digest(CURRENT) != record["digest"]:
+        errors.append(f"Installed files changed: {CURRENT}")
+    if errors:
+        raise SystemExit("\n".join(errors))
+
+
+def move(source, destination, undo):
+    if os.path.lexists(destination):
+        raise SystemExit(f"Cannot overwrite {destination}")
+    source.rename(destination)
+    undo.callback(destination.rename, source)
+
+
+def apply(record, new, bundle, work):
+    # Roll back in reverse order if a rename, link or verification fails.
+    with ExitStack() as undo:
+        if record:
+            check_install(record)
+            if not new:
+                for i, name in enumerate(record["links"]):
+                    move(Path(name), work / f"link-{i}", undo)
+                    if name in record["backups"]:
+                        move(Path(record["backups"][name]), Path(name), undo)
+            move(CURRENT, work / "previous", undo)
+            move(RECORD, work / "old.json", undo)
+        if new:
+            move(bundle, CURRENT, undo)
+            if not record:
+                for name, resource in new["links"].items():
+                    path = Path(name)
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    if name in new["backups"]:
+                        move(path, Path(new["backups"][name]), undo)
+                    path.symlink_to(CURRENT / resource)
+                    undo.callback(path.unlink)
+            check_install(new)
+            pending = work / "new.json"
+            pending.write_text(json.dumps(new, indent=2))
+            move(pending, RECORD, undo)
+        undo.pop_all()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    install = commands.add_parser("install")
+    install.add_argument("--agents", nargs="+", choices=HOSTS, default=HOSTS)
+    available = sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md"))
+    install.add_argument("--skills", nargs="+", choices=available, default=available)
+    install.add_argument(
+        "--instructions", action="store_true", help="also link personal policy files"
+    )
+    install.add_argument(
+        "--replace", action="store_true", help="back up and replace conflicting paths"
+    )
+    install.add_argument("--dry-run", action="store_true", help="preview links only")
+    update = commands.add_parser("update")
+    update.add_argument(
+        "--local", action="store_true", help="use this checkout without pulling"
+    )
+    commands.add_parser("status")
+    commands.add_parser("uninstall")
+    args = parser.parse_args()
+    if args.action == "status" or getattr(args, "dry_run", False):
+        return run(args, parser)
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (STATE / "lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        run(args, parser)
+
+
+def run(args, parser):
+    record = json.loads(RECORD.read_text()) if RECORD.exists() else None
+
+    if record:
+        print("Installed:", record["revision"], "/", ", ".join(record["hosts"]))
+        print("Skills:", ", ".join(record["skills"]))
+        print("Instructions:", "managed" if record["policy"] else "manual")
+        check_install(record)
+    elif args.action in ("status", "uninstall"):
+        print("No managed installation.")
+        return
+    elif args.action == "update":
+        parser.error("Run install first.")
+
+    if args.action == "status":
+        print(
+            "Links and files verified. Checkout:", git("rev-parse", "--short", "HEAD")
+        )
+        return
+    if args.action == "install":
+        hosts = sorted(set(args.agents))
+        names = sorted(set(args.skills))
+        links = targets(hosts, names, args.instructions)
+        if record:
+            if record["links"] != links or record["hosts"] != hosts:
+                parser.error("Uninstall before changing the selection.")
+            print("Already installed. Use update to refresh.")
+            return
+        backups = {}
+        for i, (name, resource) in enumerate(links.items()):
+            if os.path.lexists(name):
+                backups[name] = str(STATE / f"backup-{i}")
+            print("Conflict:" if name in backups else "Link:", name, "->", resource)
+        if args.instructions and "cursor" in hosts:
+            print("Cursor: merge the personal policy manually in User Rules.")
+        if args.dry_run:
+            return
+        if backups and not args.replace:
+            parser.error(
+                "Existing paths left intact. Review conflicts before using --replace."
+            )
+    elif args.action == "update":
+        if not args.local:
+            if git("branch", "--show-current") != "main" or git(
+                "status", "--porcelain"
+            ):
+                parser.error(
+                    "Update needs a clean main checkout. Use --local for a local build."
+                )
+            git("pull", "--ff-only", "origin", "main")
+            if git("rev-parse", "HEAD") != git("rev-parse", "FETCH_HEAD"):
+                parser.error(
+                    "Local main has unpublished commits. Use --local to install them."
+                )
+        hosts, names = record["hosts"], record["skills"]
+        links, backups = record["links"], record["backups"]
+
+    with TemporaryDirectory(dir=STATE) as tmp:
+        work = Path(tmp)
+        if args.action == "uninstall":
+            apply(record, None, None, work)
+            print("Removed managed links and restored original paths.")
+            return
+        bundle = Path(
+            subprocess.check_output(
+                [ROOT / "scripts/stage.sh"],
+                text=True,
+                env={**os.environ, "TMPDIR": tmp},
+            ).strip()
+        )
+        for name in names:
+            if not (bundle / "skills" / name / "SKILL.md").is_file():
+                parser.error(f"Missing skill: {name}")
+        for child in (bundle / "skills").iterdir():
+            if child.name not in names:
+                child.rename(work / ("unused-" + child.name))
+        if "AGENTS.md" not in links.values():
+            (bundle / "AGENTS.md").unlink()
+        revision = git("rev-parse", "--short", "HEAD")
+        if git("status", "--porcelain"):
+            revision += "+local"
+        new = dict(
+            hosts=hosts,
+            skills=names,
+            links=links,
+            backups=backups,
+            policy="AGENTS.md" in links.values(),
+            revision=revision,
+            digest=digest(bundle),
+        )
+        if new != record:
+            apply(record, new, bundle, work)
+        print("Verified", revision, "in", STATE)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+        sys.exit(f"Toolkit: {exc}")

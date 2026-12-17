@@ -49,7 +49,8 @@ If the improvement vanishes or a guarantee breaks, revise or back out only your 
 Reassess the bottleneck before adding another optimization. Stop when the goal is met or further
 complexity has no demonstrated payoff.
 
-Give before and after values in useful units, how they were measured, what stayed correct and any
-material cost or uncertainty. If representative measurement is unavailable, state what you
+Lead with the effect on the user’s goal. If a step got faster but the overall wait stayed the same,
+say so up front. Give before and after values in useful units, how they were measured, what
+stayed correct and any material cost or uncertainty. If representative measurement is unavailable, state what you
 verified, label estimates and give the smallest remaining check. Avoid expensive or disruptive
 experiments outside the authorized scope.

@@ -13,18 +13,79 @@ The personal policy lives in [instructions/AGENTS.md](instructions/AGENTS.md). Y
 | [Visual Review](skills/visual-review/SKILL.md) | “Compare both versions at phone width. Can I still edit and get back?” |
 | [Explain Clearly](skills/explain-clearly/SKILL.md) | “Walk me through one request and show where the state changes.” |
 
-## Try a local copy
+## Install
 
-From the checkout run `./scripts/stage.sh`. It prints a fresh temporary directory containing
-`AGENTS.md` and one folder per skill under `skills/`. It leaves active settings alone. Inspect the output before using it. The Markdown skills need no plugin or running service.
+Use a Git checkout on Linux or macOS with Python 3.10+ and Git. Run these commands from the
+checkout. The preview shows every path the installer would manage.
 
-1. Start with an empty test project outside this checkout. Copy the desired staged skill folders
-   into the agent's project skills directory. Keep each folder name and its contents together.
-2. Review the staged personal policy before adopting it. It reflects James's preferences. Use a
-   disposable profile or merge the relevant parts into existing instructions. Preserve local rules.
-3. Open a fresh session and check discovery, activation and the ability to read references.
-   Try “Explain how retry works” and “Implement retry” to check that the agent distinguishes intent.
-4. For updates compare against the previous staged files and preserve local edits. Remove only
-   copies you installed and restore saved settings to roll back. Avoid duplicate user and project copies.
+```sh
+./agent-toolkit install --dry-run
+./agent-toolkit install
+./agent-toolkit status
+```
 
-See the [host notes](docs/hosts.md) for setup and [source history](docs/sources.md) for attribution.
+Installation defaults to all seven skills, with personal instructions left alone. To select a
+subset, use e.g. `./agent-toolkit install --agents codex claude --skills research optimize`.
+Choose your options on the first install. Uninstall and reinstall to change the selection.
+
+| Harness | Global skills | Optional personal policy |
+| --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills/` | `$CODEX_HOME/AGENTS.md`, defaulting to `~/.codex/AGENTS.md` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` | `~/.claude/CLAUDE.md` |
+| [Antigravity](https://antigravity.google/docs/skills/) | `~/.agents/skills/` | `~/.gemini/config/AGENTS.md` |
+| [Cursor](https://cursor.com/docs/skills) | `~/.agents/skills/` | Manually merge preferences in [User Rules](https://cursor.com/docs/rules) |
+
+Each skill has one managed copy. All compatible agents can discover the shared directory even if
+you select just Codex. Claude gets its own links to the same files when selected. Check for
+same-name overrides in host-specific folders. In T3 Code, install on the machine running the
+provider. Start a fresh session to verify discovery.
+
+### Personal instructions and existing files
+
+Review [James's preferences](instructions/AGENTS.md) before adding `--instructions` to install.
+For a customized policy, merge the desired sections manually instead. Cursor User Rules are
+always manual.
+
+If any destination is occupied, installation stops before changing your files. Preview the
+same options with `--dry-run`. Only use `--replace` if you want **all listed conflicts** moved
+aside and replaced. Existing settings at those paths will be inactive until restored. Backups
+and installation state live under `~/.local/share/agent-toolkit/`.
+
+## Update or remove
+
+```sh
+./agent-toolkit update       # fast-forward a clean main from origin and refresh selected skills
+./agent-toolkit status       # check installed files and links against the installation record
+./agent-toolkit uninstall    # remove managed links and restore backed-up paths
+```
+
+Updates are explicit and keep the original selection. Use `update --local` for a reviewed checkout
+or an earlier revision without pulling. If an installed file or link changes locally, update and
+removal stop. Save your edits separately and restore the recorded version before continuing.
+The manager rolls back file moves on errors. Git checkout changes are separate.
+
+For a temporary bundle without installing anything, run `./scripts/stage.sh`. It prints the
+directory containing the policy and all runtime skills.
+
+## Sources
+
+The first public commit combined work from the three revisions below. Each link points to
+the original repository, where you can follow its earlier history.
+
+- [Global instructions](https://github.com/jamestesting0/codex-instructions/tree/52be68bef7aac1e1a352f7a6a948072bc373b834) → instructions
+- [Extended Karpathy Guidelines](https://github.com/jamestesting0/extended-karpathy-guidelines/tree/0a75c2d959d007f06ba05e704c275583dec4cb2f) → skills/karpathy-guidelines
+- [Explain Clearly](https://github.com/jamestesting0/explain-clearly/tree/7eecec34c6e9f049b4b7fcbefa47ebb51c276fe0) → skills/explain-clearly, including its license
+
+The design also draws on [LAE clarity requirements](https://github.com/jamestesting0/like-an-engineer/blob/1273cce9a3ca33871b6f07df6c97408f5370202c/docs/UI-CLARITY-REQUIREMENTS.md),
+[LAE study](https://github.com/jamestesting0/like-an-engineer/tree/1273cce9a3ca33871b6f07df6c97408f5370202c/src/lae/skills/lae-study),
+OmO 5.1.46's review and visual QA workflows, and the [Agent Skills evaluation guide](https://agentskills.io/skill-creation/evaluating-skills).
+
+The [ASD-STE100 skill](https://github.com/danyuchn/asd-ste100-skill/blob/3ff5599c02129656008d3775dbbb53dba60873f8/SKILL.md)
+informed the guidance on naming who acts and preserving uncertainty when simplifying technical language.
+
+### Performance guidance
+
+- [GitLab pipeline efficiency](https://docs.gitlab.com/ci/pipelines/pipeline_efficiency/) informs the distinction between earlier failures and a shorter critical path.
+- [Bazel build performance](https://bazel.build/advanced/performance/build-performance-breakdown) separates incremental and clean workloads.
+- [Brendan Gregg’s performance methodology](https://www.brendangregg.com/methodology.html) covers workload characterization, resource limits and time spent waiting.
+- [PyTorch benchmarking](https://docs.pytorch.org/docs/stable/benchmark_utils.html) describes warm-up, asynchronous work and repeated measurements.

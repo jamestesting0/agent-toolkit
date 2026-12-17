@@ -4,9 +4,8 @@
 It covers dictated requests, independent judgment, verification and delegation. Review those
 preferences before adopting them, especially in a shared project.
 
-Run `./scripts/stage.sh` from the repository root to prepare a local copy. Choose any of the
-[seven skills](../README.md) and follow the [host notes](../docs/hosts.md) for Codex, Claude Code
-or Antigravity. The policy also works on its own.
+See [installation and host settings](../README.md#install) for Codex, Claude Code,
+Antigravity and Cursor. The policy also works on its own.
 
 Merge the preferences you want into your existing instructions. Keep project commands and
 conventions in the project, and avoid repeating the same policy at multiple levels.
