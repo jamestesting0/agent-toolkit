@@ -53,6 +53,12 @@ Review [James's preferences](instructions/AGENTS.md) before adding `--instructio
 For a customized policy, merge the desired sections manually instead. Cursor User Rules are
 always manual.
 
+With Antigravity selected, `--instructions` also manages `~/.agents/AGENTS.md` and the
+global instructions of initialized local T3 Code Antigravity profiles. Run `update`
+after adding a profile. Updates preserve existing unmanaged instructions. Start a fresh
+conversation to check discovery. The CLI reads the shared directory. T3 Code also scans
+`~/.gemini/config/skills/`, so the installer registers each selected skill there too.
+
 If any destination is occupied, installation stops before changing your files. Preview the
 same options with `--dry-run`. Only use `--replace` if you want **all listed conflicts** moved
 aside and replaced. Existing settings at those paths will be inactive until restored. Backups

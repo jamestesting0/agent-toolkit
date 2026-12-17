@@ -100,15 +100,30 @@ def digest(directory):
     return result.hexdigest()
 
 
+def antigravity_policies():
+    yield HOME / ".agents/AGENTS.md"
+    # T3 gives ACP its own Gemini home. Only target initialized local profiles.
+    root = HOME / ".t3/userdata/providers/antigravity"
+    for profile in sorted(root.glob("*/antigravity-acp")):
+        if profile.is_dir() and not profile.parent.is_symlink():
+            yield profile.parent / "config/AGENTS.md"
+
+
 def targets(hosts, names, policy):
     links = {}
     for name in names:
         resource = f"skills/{name}"
         if any(host != "claude" for host in hosts):
             links[HOME / ".agents" / resource] = resource
+        if "antigravity" in hosts:
+            # T3 scans this directory separately from the CLI's shared skills.
+            links[HOME / ".gemini/config" / resource] = resource
         if "claude" in hosts:
             links[HOME / ".claude" / resource] = resource
     if policy:
+        if "antigravity" in hosts:
+            for path in antigravity_policies():
+                links[path] = "AGENTS.md"
         destinations = {
             "codex": CODEX_HOME / "AGENTS.md",
             "claude": HOME / ".claude/CLAUDE.md",
@@ -162,6 +177,15 @@ def updated_targets(record, follow_defaults):
     for path in links.keys() - record["links"].keys():
         if os.path.lexists(path):
             raise SystemExit(f"New skill conflicts with existing path: {path}")
+    if record["policy"] and "antigravity" in record["hosts"]:
+        for path in antigravity_policies():
+            if str(path) in links:
+                continue
+            if os.path.lexists(path):
+                if path.resolve() != (CURRENT / "AGENTS.md").resolve():
+                    print("Preserved unmanaged instructions:", path)
+                continue
+            links[str(path)] = "AGENTS.md"
     backups = {k: v for k, v in record["backups"].items() if k in links}
     return names, links, backups
 

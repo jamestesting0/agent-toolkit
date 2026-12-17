@@ -65,6 +65,22 @@ class Installer(unittest.TestCase):
         self.assertEqual(result.returncode != 0, fails, result.stdout + result.stderr)
         return result.stdout.strip()
 
+    def test_antigravity_policy_migration(self):
+        shared = self.home / ".agents/AGENTS.md"
+        profile = self.home / ".t3/userdata/providers/antigravity/local"
+        self.cli("install", "--copy", "--agents", "antigravity", "--instructions")
+        self.assertEqual(shared.read_bytes(), (self.repo / "instructions/AGENTS.md").read_bytes())
+        native = self.home / ".gemini/config/skills"
+        self.assertTrue((native / "research/SKILL.md").is_file())
+        (profile / "antigravity-acp").mkdir(parents=True)
+        self.cli("update", "--local")
+        policy = profile / "config/AGENTS.md"
+        self.assertEqual(policy.read_bytes(), shared.read_bytes())
+        self.cli("uninstall")
+        self.assertFalse(policy.exists())
+        self.assertFalse((native / "research").exists())
+        self.assertFalse(shared.exists())
+
     def test_defaults(self):
         staged = Path(self.cli("stage"))
         self.assertTrue((staged / "AGENTS.md").is_file())
