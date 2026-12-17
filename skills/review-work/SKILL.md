@@ -1,6 +1,6 @@
 ---
 name: review-work
-description: Assess a plan, algorithm, implementation or diff for defects or readiness. Use for “gate review”, “what did we miss?”, “safe to ship?” and rechecks after fixes. Skip routine self-checks and purely visual inspections.
+description: Assess a plan, algorithm, implementation or diff for defects or readiness. Use for “gate review”, independent review loops, “what did we miss?”, “safe to ship?” and rechecks after fixes. Skip routine self-checks and purely visual inspections.
 ---
 
 # Review the promised outcome
@@ -46,11 +46,15 @@ result just as you would your own. A reviewer’s suggestion alone does not expa
 If independence is unavailable, give the solo assessment and mark required independent approval
 inconclusive. Never silently replace a requested model.
 
-When repairs are authorized, fix confirmed issues, rerun the affected checks and reassess the
-changed paths plus previous blockers. Recheck current requirements when the base branch or checks
-change. Distinguish a superseded failure from an unresolved one. A focused recheck ordinarily
-suffices. Respect the review budget. Start another independent round only when requested
-or required, within the authorized scope.
+When repairs are authorized, fix confirmed issues and rerun affected checks. Recheck changed
+paths and open findings against the current base and requirements. Close each finding with
+evidence of a fix or a reason it does not apply. Leave unrelated cleanup out of the diff.
+
+For an explicitly requested independent review loop, default to one review and at most one
+focused recheck within the available budget. Recheck only material changes and unresolved
+findings. Include evidence for disputed items. Skip another round for preferences alone.
+Report remaining disagreement and distinguish the reviewer’s last verdict from your own.
+Exhausting the budget grants no approval.
 
 ## Return a verdict
 

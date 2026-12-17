@@ -1,6 +1,6 @@
 ---
 name: git-master
-description: "Commit or push changes, manage branches and worktrees, sync or rewrite history, resolve conflicts, recover work, trace regressions, or open, update and merge pull requests. Use for 'commit and push', 'merge it', 'when did this break?' and stacked PRs. Skip routine status or diff inspection, code review alone and general Git explanations."
+description: "Manage commits, pushes, branches, worktrees, history, recovery, conflicts and stacked or individual PRs. Use for 'when did this break?', 'take over this PR', 'watch PR checks', 'get it ready to merge' or 'merge it'. Skip routine diff inspection, review alone and general Git explanations."
 ---
 
 # Git Master
