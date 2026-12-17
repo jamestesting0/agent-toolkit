@@ -1,0 +1,3 @@
+interface:
+  display_name: "Visual Review"
+  short_description: "Inspect rendered work and compare real interactions"

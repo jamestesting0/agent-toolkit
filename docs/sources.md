@@ -1,0 +1,19 @@
+# Sources and evidence
+
+The local history includes the original commits of three projects. The imported versions were
+preserved before toolkit edits.
+
+- [Global instructions](https://github.com/jamestesting0/codex-instructions/tree/52be68bef7aac1e1a352f7a6a948072bc373b834) → instructions
+- [Extended Karpathy Guidelines](https://github.com/jamestesting0/extended-karpathy-guidelines/tree/0a75c2d959d007f06ba05e704c275583dec4cb2f) → skills/karpathy-guidelines
+- [Explain Clearly](https://github.com/jamestesting0/explain-clearly/tree/7eecec34c6e9f049b4b7fcbefa47ebb51c276fe0) → skills/explain-clearly, including its license
+
+The design also draws on [LAE clarity requirements](https://github.com/jamestesting0/like-an-engineer/blob/1273cce9a3ca33871b6f07df6c97408f5370202c/docs/UI-CLARITY-REQUIREMENTS.md),
+[LAE study](https://github.com/jamestesting0/like-an-engineer/tree/1273cce9a3ca33871b6f07df6c97408f5370202c/src/lae/skills/lae-study),
+OmO 5.1.46's review and visual QA workflows, and the [Agent Skills evaluation guide](https://agentskills.io/skill-creation/evaluating-skills).
+
+## Performance guidance
+
+- [GitLab pipeline efficiency](https://docs.gitlab.com/ci/pipelines/pipeline_efficiency/) informs the distinction between earlier failures and a shorter critical path.
+- [Bazel build performance](https://bazel.build/advanced/performance/build-performance-breakdown) separates incremental and clean workloads.
+- [Brendan Gregg’s performance methodology](https://www.brendangregg.com/methodology.html) covers workload characterization, resource limits and time spent waiting.
+- [PyTorch benchmarking](https://docs.pytorch.org/docs/stable/benchmark_utils.html) describes warm-up, asynchronous work and repeated measurements.

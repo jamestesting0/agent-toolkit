@@ -1,0 +1,21 @@
+# Only the installable policy belongs in version control.
+AGENTS.md
+!/instructions/AGENTS.md
+
+# Local agent settings and test installations
+/.agents/
+/.codex/
+/.claude/
+/.gemini/
+
+# Skill development artifacts
+evals/
+__pycache__/
+*.py[cod]
+
+# Local environment and OS files
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

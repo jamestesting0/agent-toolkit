@@ -1,0 +1,4 @@
+interface:
+  display_name: "Explain Clearly"
+  short_description: "Understand ideas with plain words and useful visuals"
+  default_prompt: "Use $explain-clearly to explain this plainly. Show the key relationship with a small diagram, trace, or worked example if it makes the idea easier to see."

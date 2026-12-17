@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="270" viewBox="0 0 320 270" role="img" aria-labelledby="title description">
+  <title id="title">Changing a shared list versus replacing one reference</title>
+  <desc id="description">Appending 2 changes the same list seen through a[0] and b[0]. Assigning a new list to b[1] leaves a[1] pointing to its original list.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0 6 3 0 6Z" fill="#24374a"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="318" height="268" rx="14" fill="#f3f6fa" stroke="#9eacba"/>
+  <g fill="#17283c" font-family="system-ui,sans-serif">
+    <text x="20" y="32" font-size="16" font-weight="700">1. Append to the shared list</text>
+    <text x="20" y="58" font-size="13">Both references still point to one list.</text>
+    <text x="20" y="158" font-size="16" font-weight="700">2. Replace one reference</text>
+    <text x="20" y="184" font-size="13">The original second list stays intact.</text>
+  </g>
+  <path d="M20 128H300" stroke="#abb8c6"/>
+  <g fill="#fff" stroke="#24374a" stroke-width="1.25">
+    <rect x="120" y="77" width="80" height="31" rx="6"/>
+    <rect x="22" y="228" width="118" height="29" rx="6"/>
+    <rect x="180" y="228" width="118" height="29" rx="6"/>
+  </g>
+  <g font-family="ui-monospace,monospace" font-size="14" fill="#17283c" text-anchor="middle">
+    <text x="48" y="97">a[0]</text><text x="160" y="97">[0, 2]</text><text x="272" y="97">b[0]</text>
+    <text x="81" y="207">a[1]</text><text x="239" y="207">b[1]</text>
+    <text x="81" y="247">[1]</text><text x="239" y="247">[9]</text>
+  </g>
+  <g fill="none" stroke="#24374a" stroke-width="1.55" marker-end="url(#arrow)">
+    <path d="M73 92H115"/><path d="M247 92H205"/>
+    <path d="M81 211V225"/><path d="M239 211V225"/>
+  </g>
+</svg>
