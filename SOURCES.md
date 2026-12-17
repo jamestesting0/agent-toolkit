@@ -14,12 +14,13 @@ OmO 5.1.46's review and visual QA workflows, and the [Agent Skills evaluation gu
 The [ASD-STE100 skill](https://github.com/danyuchn/asd-ste100-skill/blob/3ff5599c02129656008d3775dbbb53dba60873f8/SKILL.md)
 informed the guidance on naming who acts and preserving uncertainty when simplifying technical language.
 
-### Performance guidance
+### Optimization and workflow guidance
 
 - [GitLab pipeline efficiency](https://docs.gitlab.com/ci/pipelines/pipeline_efficiency/) informs the distinction between earlier failures and a shorter critical path.
 - [Bazel build performance](https://bazel.build/advanced/performance/build-performance-breakdown) separates incremental and clean workloads.
 - [Brendan Gregg’s performance methodology](https://www.brendangregg.com/methodology.html) covers workload characterization, resource limits and time spent waiting.
 - [PyTorch benchmarking](https://docs.pytorch.org/docs/stable/benchmark_utils.html) describes warm-up, asynchronous work and repeated measurements.
+- Eliyahu Goldratt’s *Theory of Constraints*, John Seddon’s *Failure Demand*, Donald Reinertsen’s *The Principles of Product Development Flow* and Anthropic’s [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) inform rethinking approaches before tuning steps, eliminating rework, shrinking batch size and separating deterministic tooling from judgment.
 
 ## Repository onboarding
 

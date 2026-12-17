@@ -30,7 +30,7 @@ Describe the outcome in plain language. Your agent can pick the right skill for 
 | :--- | :--- |
 | [**Research**](skills/research/SKILL.md) | “Study real projects. Tell me what fits ours and why.” |
 | [**Karpathy Guidelines**](skills/karpathy-guidelines/SKILL.md) | “Keep it simple. Fix the cause and test the fix.” |
-| [**Optimize**](skills/optimize/SKILL.md) | “Find the bottleneck. Show me the time saved.” |
+| [**Optimize**](skills/optimize/SKILL.md) | “Find a smarter workflow or fix the bottleneck. Prove the gain.” |
 | [**UI Clarity**](skills/ui-clarity/SKILL.md) | “Make the next step obvious. Keep the controls I need.” |
 | [**Visual Review**](skills/visual-review/SKILL.md) | “Check the actual screen. Can I reach every control on mobile?” |
 | [**Review Work**](skills/review-work/SKILL.md) | “Try to break it. What would stop us from shipping?” |

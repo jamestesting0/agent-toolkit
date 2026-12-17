@@ -12,7 +12,7 @@ Use the relevant installed skill without waiting for its name. Choose by the res
 
 - **Understand** — `explain-clearly` for teaching or explaining known material. Use `research` to investigate outside evidence, including before a difficult design when that evidence could change the choice.
 - **Build** — `karpathy-guidelines` for software design, coding, debugging and tests. Use `ui-clarity` for interface decisions, including copy and mockups.
-- **Optimize** — use `optimize` when the goal is to diagnose or reduce waiting, improve throughput or lower resource use. Routine verification stays with the original task.
+- **Optimize** — use `optimize` when the goal is to find a smarter, higher-quality or lower-friction workflow or approach, or to reduce waiting, rework, latency or resource use. Routine verification stays with the original task.
 - **Assess** — `review-work` for a plan, implementation or release decision. Use `visual-review` for rendered appearance and interactions.
 - **Git** — use `git-master` for commits, pushes, branches, history investigations and PR operations. Routine diff inspection stays with the current task.
 
