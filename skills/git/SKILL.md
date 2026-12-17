@@ -1,0 +1,67 @@
+---
+name: git
+description: "Commit or push changes, manage branches and worktrees, sync or rewrite history, resolve conflicts, recover work, trace regressions, or open, update and merge pull requests. Use for 'commit and push', 'merge it', 'when did this break?' and stacked PRs. Skip routine status or diff inspection, code review alone and general Git explanations."
+---
+
+# Git
+
+Identify the requested endpoint. A commit stays local unless publication was requested.
+A push does not imply a PR. A review does not authorize edits or a merge. Honor explicit
+holds and reuse authorization already given for this work.
+
+- For a PR, stack, remote checks or merge, read [Pull requests](references/pull-requests.md).
+- For history questions, recovery, conflicts, worktrees or a rewrite, read
+  [History and recovery](references/history.md).
+- For a routine commit or push, use the steps below. Keep routine checks quiet.
+
+## Establish what belongs to this task
+
+Confirm the checkout, current branch or detached HEAD, intended destination and applicable
+repository rules. Use an explicit working directory for each repository. Inspect status,
+staged and unstaged changes separately, and relevant untracked files. Check for an operation
+in progress before touching the index. A resolved merge may still need its merge commit.
+
+Use the request, starting state and actual changes to determine ownership. A path you edited
+can contain someone else's work. Preserve unrelated changes, including what was already staged.
+If the user asked for exactly what is staged, treat the index as the proposed commit.
+
+Batch independent reads. Serialize writes to the same checkout or ref. If a prerequisite fails,
+stop dependent operations, diagnose and retry safely. Recheck state after a handoff or interruption.
+
+## Commit the intended change
+
+1. Group changes by what can be understood and reverted together. Keep related tests, migrations
+   and required generated output with the behavior. Follow contribution rules and recent subjects.
+   Describe the effect in the repository's usual style. Use its configured identity and signing.
+2. Stage named paths or selected hunks. Inspect the exact candidate diff, including deletions,
+   modes and new files. Check for secrets, machine-specific data and generated noise.
+   A plain commit includes **everything** staged. If unrelated paths are staged, a path-limited
+   `git commit --only -- <paths>` uses whole working-tree versions of named tracked paths.
+   Use it only when every change in those paths belongs. Never use it for a partial-file selection.
+3. For mixed ownership within one file, isolate the intended patch and verify both the result
+   and the staging state you will leave behind. If separation is ambiguous, ask about the
+   specific overlap. For example, if a teammate has staged a schema change and you fixed a
+   handler, check whether the handler relies on that schema before committing it alone.
+   Never clear the index or stash another person's work to simplify the task.
+4. Check the candidate for whitespace errors and leftover conflict markers. Reuse checks that cover the candidate. If tests passed only with unrelated local edits present,
+   verify the isolated result when those edits could affect it. For a conditional gate, resolve
+   authorized blockers and recheck before committing. Leave an inconclusive gate open.
+5. Respect hooks. If a hook edits files, inspect the change and repeat affected checks. Verify
+   the resulting commit against its parent and check what remains staged or dirty. If the intended
+   change is already committed, skip the duplicate and continue any requested push.
+
+## Publish and verify
+
+Confirm the actual push remote and branch, especially with forks. Refresh the destination when
+needed. Inspect the **whole outgoing range** and its net diff. For a new branch compare with the
+intended base. An earlier local commit can ride along even when the latest commit is perfectly
+scoped. If it is unrelated, isolate the requested change on an authorized base or ask about the
+specific extra history before publishing.
+
+Push the verified revision to the intended ref. A rejected push calls for inspecting the new
+remote commits. Never escalate to a forced update automatically. If delivery is uncertain,
+read the remote ref before retrying. Verify the published SHA on the destination. If the branch
+advanced again, check ancestry before deciding whether publication failed.
+
+Report the outcome, branch and short commit ID or PR link. Mention remaining work only when
+it matters. Distinguish a local commit, a published branch, passing checks and a completed merge.

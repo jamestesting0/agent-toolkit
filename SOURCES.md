@@ -25,3 +25,9 @@ informed the guidance on naming who acts and preserving uncertainty when simplif
 
 [Oh My OpenAgent’s Deep Init](https://github.com/code-yeongyu/oh-my-openagent/blob/ae6ec0e670844ec748be34be2addf14ee02e1c87/packages/shared-skills/skills/init-deep/SKILL.md) illustrates hierarchical guidance.
 [Elo Bot’s task index](https://github.com/jamestesting0/elo-bot/blob/494d4795737e137075bf1d5a8858dcee83990d30/AGENTS.md) illustrates the split between root instructions, scoped rules and guides.
+
+## Git workflows
+
+- Oh My OpenAgent’s [Git](https://github.com/code-yeongyu/oh-my-openagent/blob/ae6ec0e670844ec748be34be2addf14ee02e1c87/packages/shared-skills/skills/git/SKILL.md) and [GitHub](https://github.com/code-yeongyu/oh-my-openagent/blob/ae6ec0e670844ec748be34be2addf14ee02e1c87/packages/shared-skills/skills/github/SKILL.md) skills informed branch verification and merge safeguards.
+- [GitHub’s Git Commit](https://github.com/github/awesome-copilot/blob/66ba5f9707b703ba5e699f5361e29ec86040b580/skills/git-commit/SKILL.md) covers repository conventions and unfinished operations.
+- [OpenAI’s Yeet](https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/yeet/SKILL.md) and [gstack’s Ship](https://github.com/garrytan/gstack/blob/37b3e49dfba2c55af12d7ab7d9ad1d13a7cc022b/ship/SKILL.md) informed PR preparation and release checks.

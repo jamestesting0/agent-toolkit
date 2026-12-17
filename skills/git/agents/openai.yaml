@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git"
+  short_description: "Manage commits, branch history and pull requests"
+  default_prompt: "Use $git to inspect the outgoing changes and recommend how to group them into commits."

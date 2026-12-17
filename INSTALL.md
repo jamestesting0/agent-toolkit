@@ -29,7 +29,7 @@ If Python is on your PATH, `python agent-toolkit` works too. For any command bel
 ./agent-toolkit status
 ```
 
-Installation defaults to the seven everyday skills, with personal instructions left alone. To select a
+Installation defaults to the eight everyday skills, with personal instructions left alone. To select a
 subset, use e.g. `./agent-toolkit install --agents codex claude --skills research optimize`.
 Choose your options on the first install. Uninstall and reinstall to change the selection.
 
@@ -72,7 +72,7 @@ removal stop. Save your edits separately and restore the recorded version before
 The manager rolls back file moves on errors. Git checkout changes are separate.
 
 For a temporary bundle without installing anything, run `./agent-toolkit stage`. It prints the
-directory containing the policy and seven everyday skills.
+directory containing the policy and eight everyday skills.
 
 ## Deep Init
 
@@ -87,7 +87,7 @@ For a native command, use the installer so it applies the client’s invocation 
 Use `$deep-init` in Codex or `/deep-init` in Claude Code and Cursor. Append “audit only”
 for a read-only assessment or “refresh the database guides” for a focused update.
 
-The seven everyday skills keep their normal locations. Deep Init uses the selected clients’
+The eight everyday skills keep their normal locations. Deep Init uses the selected clients’
 own skills directories under `$CODEX_HOME` (default `~/.codex`), `~/.claude` and `~/.cursor`.
 This keeps it out of shared discovery. On Antigravity use the file path above, even for a
 multi-client installation. Existing installations can also use the path without reinstalling.
