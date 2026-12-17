@@ -15,8 +15,19 @@ The personal policy lives in [instructions/AGENTS.md](instructions/AGENTS.md). Y
 
 ## Install
 
-Use a Git checkout on Linux or macOS with Python 3.10+ and Git. Run these commands from the
-checkout. The preview shows every path the installer would manage.
+Use Python 3.10+ and Git on Windows, macOS or Linux. From the repository checkout, preview
+the destinations before installing. On Windows, use PowerShell or Command Prompt.
+
+```powershell
+py -3 agent-toolkit install --dry-run
+py -3 agent-toolkit install
+py -3 agent-toolkit status
+```
+
+If Python is on your PATH, `python agent-toolkit` works too. For any command below, replace
+`./agent-toolkit` with `py -3 agent-toolkit` on Windows.
+
+On macOS and Linux, run
 
 ```sh
 ./agent-toolkit install --dry-run
@@ -35,8 +46,12 @@ Choose your options on the first install. Uninstall and reinstall to change the 
 | [Antigravity](https://antigravity.google/docs/skills/) | `~/.agents/skills/` | `~/.gemini/config/AGENTS.md` |
 | [Cursor](https://cursor.com/docs/skills) | `~/.agents/skills/` | Manually merge preferences in [User Rules](https://cursor.com/docs/rules) |
 
-Each skill has one managed copy. All compatible agents can discover the shared directory even if
-you select just Codex. Claude gets its own links to the same files when selected. Check for
+Windows installs managed copies without administrator rights, Developer Mode or a Unix shell.
+On macOS and Linux the manager links to one shared copy by default. Use `install --copy` to
+choose copies instead. Updates preserve this choice and refresh all managed destinations.
+
+Here `~` means your user profile, typically `%USERPROFILE%` on Windows. Compatible agents can
+discover the shared directory even if you select just Codex. Claude gets its own directory. Check for
 same-name overrides in host-specific folders. In T3 Code, install on the machine running the
 provider. Start a fresh session to verify discovery.
 
@@ -64,7 +79,7 @@ or an earlier revision without pulling. If an installed file or link changes loc
 removal stop. Save your edits separately and restore the recorded version before continuing.
 The manager rolls back file moves on errors. Git checkout changes are separate.
 
-For a temporary bundle without installing anything, run `./scripts/stage.sh`. It prints the
+For a temporary bundle without installing anything, run `./agent-toolkit stage`. It prints the
 directory containing the policy and all runtime skills.
 
 ## Sources

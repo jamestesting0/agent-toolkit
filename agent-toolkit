@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
-"""Install the staged toolkit once per user, with reversible per-host links."""
+"""Install the staged toolkit once per user, with reversible links or copies."""
 
 import argparse
-import fcntl
 import hashlib
 import json
 import os
+import shutil
+import stat
 import subprocess
 import sys
 from contextlib import ExitStack
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 ROOT = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -22,6 +28,43 @@ HOSTS = ("codex", "claude", "antigravity", "cursor")
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+
+def copy_resource(source, dest):
+    if source.is_dir():
+        shutil.copytree(source, dest, symlinks=True)
+    else:
+        shutil.copy2(source, dest)
+
+
+def stage(bundle, names, policy=True):
+    if policy:
+        shutil.copy2(ROOT / "instructions/AGENTS.md", bundle / "AGENTS.md")
+    for name in names:
+        source = ROOT / "skills" / name
+        target = bundle / "skills" / name
+        target.mkdir(parents=True)
+        shutil.copy2(source / "SKILL.md", target / "SKILL.md")
+        for item in ("agents", "references", "scripts", "assets", "LICENSE"):
+            if (source / item).exists():
+                copy_resource(source / item, target / item)
+
+
+def matches_copy(path, source):
+    # Reject links and Windows junctions before walking a managed directory.
+    info = path.lstat()
+    if (
+        stat.S_ISLNK(info.st_mode)
+        or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    ):
+        return False
+    if source.is_file():
+        return stat.S_ISREG(info.st_mode) and path.read_bytes() == source.read_bytes()
+    return (
+        stat.S_ISDIR(info.st_mode)
+        and {p.name for p in path.iterdir()} == {p.name for p in source.iterdir()}
+        and all(matches_copy(path / p.name, p) for p in source.iterdir())
+    )
 
 
 def digest(directory):
@@ -59,7 +102,10 @@ def check_install(record):
     errors = []
     for name, resource in record["links"].items():
         path = Path(name)
-        if (
+        if record.get("copies"):
+            if not path.exists() or not matches_copy(path, CURRENT / resource):
+                errors.append(f"Missing or changed copy: {path}")
+        elif (
             not path.is_symlink()
             or path.readlink() != CURRENT / resource
             or not path.exists()
@@ -82,27 +128,34 @@ def move(source, destination, undo):
 
 
 def apply(record, new, bundle, work):
+    copies = new and new.get("copies")
+    if copies:
+        for i, resource in enumerate(new["links"].values()):
+            copy_resource(bundle / resource, work / f"copy-{i}")
     # Roll back in reverse order if a rename, link or verification fails.
     with ExitStack() as undo:
         if record:
             check_install(record)
-            if not new:
+            if not new or copies:
                 for i, name in enumerate(record["links"]):
                     move(Path(name), work / f"link-{i}", undo)
-                    if name in record["backups"]:
+                    if not new and name in record["backups"]:
                         move(Path(record["backups"][name]), Path(name), undo)
             move(CURRENT, work / "previous", undo)
             move(RECORD, work / "old.json", undo)
         if new:
             move(bundle, CURRENT, undo)
-            if not record:
-                for name, resource in new["links"].items():
+            if not record or copies:
+                for i, (name, resource) in enumerate(new["links"].items()):
                     path = Path(name)
                     path.parent.mkdir(parents=True, exist_ok=True)
-                    if name in new["backups"]:
+                    if not record and name in new["backups"]:
                         move(path, Path(new["backups"][name]), undo)
-                    path.symlink_to(CURRENT / resource)
-                    undo.callback(path.unlink)
+                    if copies:
+                        move(work / f"copy-{i}", path, undo)
+                    else:
+                        path.symlink_to(CURRENT / resource)
+                        undo.callback(path.unlink)
             check_install(new)
             pending = work / "new.json"
             pending.write_text(json.dumps(new, indent=2))
@@ -113,17 +166,26 @@ def apply(record, new, bundle, work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("stage", help="prepare a temporary runtime bundle")
     install = commands.add_parser("install")
+    install.add_argument(
+        "--copy",
+        action="store_true",
+        default=os.name == "nt",
+        help="install copies instead of links (default on Windows)",
+    )
     install.add_argument("--agents", nargs="+", choices=HOSTS, default=HOSTS)
     available = sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md"))
     install.add_argument("--skills", nargs="+", choices=available, default=available)
     install.add_argument(
-        "--instructions", action="store_true", help="also link personal policy files"
+        "--instructions", action="store_true", help="also install personal policy files"
     )
     install.add_argument(
         "--replace", action="store_true", help="back up and replace conflicting paths"
     )
-    install.add_argument("--dry-run", action="store_true", help="preview links only")
+    install.add_argument(
+        "--dry-run", action="store_true", help="preview destinations only"
+    )
     update = commands.add_parser("update")
     update.add_argument(
         "--local", action="store_true", help="use this checkout without pulling"
@@ -131,11 +193,24 @@ def main():
     commands.add_parser("status")
     commands.add_parser("uninstall")
     args = parser.parse_args()
+    if args.action == "stage":
+        bundle = Path(mkdtemp(prefix="agent-toolkit."))
+        try:
+            stage(bundle, available)
+            print(bundle)
+        except BaseException:
+            shutil.rmtree(bundle)
+            raise
+        return
     if args.action == "status" or getattr(args, "dry_run", False):
         return run(args, parser)
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (STATE / "lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if os.name == "nt":
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         run(args, parser)
 
 
@@ -154,24 +229,28 @@ def run(args, parser):
         parser.error("Run install first.")
 
     if args.action == "status":
-        print(
-            "Links and files verified. Checkout:", git("rev-parse", "--short", "HEAD")
-        )
+        print("Installation verified. Checkout:", git("rev-parse", "--short", "HEAD"))
         return
     if args.action == "install":
+        copies = args.copy
         hosts = sorted(set(args.agents))
         names = sorted(set(args.skills))
         links = targets(hosts, names, args.instructions)
         if record:
-            if record["links"] != links or record["hosts"] != hosts:
+            if (
+                record["links"] != links
+                or record["hosts"] != hosts
+                or (copies and not record.get("copies"))
+            ):
                 parser.error("Uninstall before changing the selection.")
             print("Already installed. Use update to refresh.")
             return
         backups = {}
+        action = "Copy:" if copies else "Link:"
         for i, (name, resource) in enumerate(links.items()):
             if os.path.lexists(name):
                 backups[name] = str(STATE / f"backup-{i}")
-            print("Conflict:" if name in backups else "Link:", name, "->", resource)
+            print("Conflict:" if name in backups else action, name, "->", resource)
         if args.instructions and "cursor" in hosts:
             print("Cursor: merge the personal policy manually in User Rules.")
         if args.dry_run:
@@ -193,6 +272,7 @@ def run(args, parser):
                 parser.error(
                     "Local main has unpublished commits. Use --local to install them."
                 )
+        copies = record.get("copies", False)
         hosts, names = record["hosts"], record["skills"]
         links, backups = record["links"], record["backups"]
 
@@ -200,27 +280,16 @@ def run(args, parser):
         work = Path(tmp)
         if args.action == "uninstall":
             apply(record, None, None, work)
-            print("Removed managed links and restored original paths.")
+            print("Removed managed files and restored original paths.")
             return
-        bundle = Path(
-            subprocess.check_output(
-                [ROOT / "scripts/stage.sh"],
-                text=True,
-                env={**os.environ, "TMPDIR": tmp},
-            ).strip()
-        )
-        for name in names:
-            if not (bundle / "skills" / name / "SKILL.md").is_file():
-                parser.error(f"Missing skill: {name}")
-        for child in (bundle / "skills").iterdir():
-            if child.name not in names:
-                child.rename(work / ("unused-" + child.name))
-        if "AGENTS.md" not in links.values():
-            (bundle / "AGENTS.md").unlink()
+        bundle = work / "bundle"
+        bundle.mkdir()
+        stage(bundle, names, "AGENTS.md" in links.values())
         revision = git("rev-parse", "--short", "HEAD")
         if git("status", "--porcelain"):
             revision += "+local"
         new = dict(
+            copies=copies,
             hosts=hosts,
             skills=names,
             links=links,
