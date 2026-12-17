@@ -29,6 +29,10 @@ both the closed case and a genuinely pending one.
 - Introduce a job, queue or separate service only for a demonstrated reliability, scaling or ownership
   need. Account for retries, ordering, observability, deployment and the burden of local development.
 
+If an unfamiliar mechanism could change the choice, check primary documentation or study a
+working implementation before deciding. Verify that its assumptions and failure handling fit
+this project. Skip a broad search when local constraints already settle the question.
+
 Try one likely next change taken from a requirement, existing variant or recurring request. Which
 modules and tests change? Can an old caller silently bypass the new rule? If a predicted extension
 has no evidence, defer the extension point. Use the opportunity to simplify an awkward boundary when

@@ -1,27 +1,16 @@
-# Codex Instructions
+# Personal instructions
 
-Practical instructions for coding agents to complete authorized work, verify results, and communicate clearly.
+[Working with James](AGENTS.md) describes how James prefers to collaborate with agents.
+It covers dictated requests, independent judgment, verification and delegation. Review those
+preferences before adopting them, especially in a shared project.
 
-## Use
+Run `./scripts/stage.sh` from the repository root to prepare a local copy. Choose any of the
+[seven skills](../README.md) and follow the [host notes](../docs/hosts.md) for Codex, Claude Code
+or Antigravity. The policy also works on its own.
 
-Review [AGENTS.md](AGENTS.md) and merge selected defaults at the appropriate location:
+Merge the preferences you want into your existing instructions. Keep project commands and
+conventions in the project, and avoid repeating the same policy at multiple levels.
 
-| Scope | Path |
-| --- | --- |
-| Global Codex defaults | `~/.codex/AGENTS.md` |
-| One repository | `<repository>/AGENTS.md` |
-
-Keep project-specific commands and conventions in repository guidance. Avoid installing duplicate copies at both levels.
-
-## Policy
-
-- Complete work within the agreed scope; resolve routine ambiguity with reversible assumptions.
-- Add tests for concrete risks, choose the smallest reliable scope, and reuse existing checks.
-- Delegate when authorized and when the benefit exceeds coordination costs.
-- Preserve user changes and write self-contained final responses.
-
-## Skills and sources
-
-Complements [Extended Karpathy Guidelines](../skills/karpathy-guidelines/SKILL.md), which covers engineering judgment and test design. If the skill is unavailable, the agent continues under available instructions.
+## Sources
 
 Informed by [OpenAI's prompting guidance](https://developers.openai.com/api/docs/guides/latest-model), [Google's testing guidance](https://abseil.io/resources/swe-book/html/ch14.html), and [Meta's test-generation research](https://discovery.ucl.ac.uk/id/eprint/10218052/1/fse25_industry_paper_arXiv.pdf). See [Codex instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md) for precedence and configuration.

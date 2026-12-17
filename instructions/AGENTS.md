@@ -15,7 +15,7 @@ Use the relevant installed skill without waiting for its name. Choose by the res
 - **Optimize** — use `optimize` when the goal is to diagnose or reduce waiting, improve throughput or lower resource use. Routine verification stays with the original task.
 - **Assess** — `review-work` for a plan, implementation or release decision. Use `visual-review` for rendered appearance and interactions.
 
-For combined work, bring in another skill only for a distinct need. Reuse findings and give one coherent answer. If a skill is missing, continue with available guidance and disclose material gaps.
+For combined work, bring in another skill only for a distinct need. Reuse findings and give one coherent answer. If an optional skill is absent, use the guidance you have. Mention the gap only if it affects what you can do or verify, or if I explicitly requested that skill.
 
 ## Exercise judgment
 

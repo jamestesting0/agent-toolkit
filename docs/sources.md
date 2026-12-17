@@ -1,7 +1,7 @@
 # Sources and evidence
 
-The local history includes the original commits of three projects. The imported versions were
-preserved before toolkit edits.
+The first public commit combined work from the three revisions below. Each link points to
+the original repository, where you can follow its earlier history.
 
 - [Global instructions](https://github.com/jamestesting0/codex-instructions/tree/52be68bef7aac1e1a352f7a6a948072bc373b834) → instructions
 - [Extended Karpathy Guidelines](https://github.com/jamestesting0/extended-karpathy-guidelines/tree/0a75c2d959d007f06ba05e704c275583dec4cb2f) → skills/karpathy-guidelines
