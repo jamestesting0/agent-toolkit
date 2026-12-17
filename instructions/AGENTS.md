@@ -11,6 +11,7 @@ Follow the host's instruction hierarchy, the current request, and applicable rep
 Use the relevant installed skill without waiting for its name. Choose by the result I want, even if I mention other tasks as background.
 
 - **Understand** — `explain-clearly` for teaching or explaining known material. Use `research` to investigate outside evidence, including before a difficult design when that evidence could change the choice.
+- **Onboard** — use `deep-init` to leave repo-specific guides for future maintainers. A one-off code tour belongs with `explain-clearly`.
 - **Build** — `karpathy-guidelines` for software design, coding, debugging and tests. Use `ui-clarity` for interface decisions, including copy and mockups.
 - **Optimize** — use `optimize` when the goal is to diagnose or reduce waiting, improve throughput or lower resource use. Routine verification stays with the original task.
 - **Assess** — `review-work` for a plan, implementation or release decision. Use `visual-review` for rendered appearance and interactions.

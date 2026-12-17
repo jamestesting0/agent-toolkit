@@ -17,3 +17,8 @@ OmO 5.1.46's review and visual QA workflows, and the [Agent Skills evaluation gu
 - [Bazel build performance](https://bazel.build/advanced/performance/build-performance-breakdown) separates incremental and clean workloads.
 - [Brendan Gregg’s performance methodology](https://www.brendangregg.com/methodology.html) covers workload characterization, resource limits and time spent waiting.
 - [PyTorch benchmarking](https://docs.pytorch.org/docs/stable/benchmark_utils.html) describes warm-up, asynchronous work and repeated measurements.
+
+## Repository onboarding
+
+[Oh My OpenAgent’s Deep Init](https://github.com/code-yeongyu/oh-my-openagent/blob/ae6ec0e670844ec748be34be2addf14ee02e1c87/packages/shared-skills/skills/init-deep/SKILL.md) illustrates hierarchical guidance.
+[EloBot’s task index](https://github.com/jamestesting0/elo-bot/blob/b132f5ea58938bfc93340ec696af385ba26061da/AGENTS.md) illustrates the split between root routes, feature rules and maintenance runbooks.

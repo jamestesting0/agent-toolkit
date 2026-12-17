@@ -5,6 +5,7 @@ The personal policy lives in [instructions/AGENTS.md](instructions/AGENTS.md). Y
 
 | Skill | Try asking |
 | --- | --- |
+| [Deep Init](skills/deep-init/SKILL.md) | “Prepare this repo for the next maintainer. Where do I add a feature, and which local rules and checks matter?” |
 | [Research](skills/research/SKILL.md) | “Study how established projects handle this before we pick an architecture. Which assumptions transfer?” |
 | [Karpathy Guidelines](skills/karpathy-guidelines/SKILL.md) | “Should the scheduled job share the interactive handler? Choose the cleanest boundary.” |
 | [Optimize](skills/optimize/SKILL.md) | “Where are we losing time in CI?” or “Make this command faster without returning stale data.” |
