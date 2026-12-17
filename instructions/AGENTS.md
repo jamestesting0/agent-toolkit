@@ -14,7 +14,7 @@ Use the relevant installed skill without waiting for its name. Choose by the res
 - **Build** — `karpathy-guidelines` for software design, coding, debugging and tests. Use `ui-clarity` for interface decisions, including copy and mockups.
 - **Optimize** — use `optimize` when the goal is to diagnose or reduce waiting, improve throughput or lower resource use. Routine verification stays with the original task.
 - **Assess** — `review-work` for a plan, implementation or release decision. Use `visual-review` for rendered appearance and interactions.
-- **Git** — use `git` for commits, pushes, branches, history investigations and PR operations. Routine diff inspection stays with the current task.
+- **Git** — use `git-master` for commits, pushes, branches, history investigations and PR operations. Routine diff inspection stays with the current task.
 
 For combined work, bring in another skill only for a distinct need. Let the primary request determine the opening. For example, a performance gate starts with the verdict, then the measured effect. Reuse findings across skills. If an optional skill is absent, use the guidance you have. Mention the gap only if it affects what you can do or verify, or if I explicitly requested that skill.
 

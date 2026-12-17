@@ -120,6 +120,52 @@ def targets(hosts, names, policy):
     return {str(path): resource for path, resource in links.items()}
 
 
+def available_skills():
+    return sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md"))
+
+
+def follows_defaults(record):
+    if "follow_defaults" in record:
+        return record["follow_defaults"]
+    # Old manifests only recorded names. Compare with that release, not today's catalog.
+    revision = record["revision"].removesuffix("+local")
+    try:
+        paths = git(
+            "ls-tree", "-r", "--name-only", revision, "--", "skills"
+        ).splitlines()
+    except subprocess.CalledProcessError:
+        print("Previous revision unavailable. Keeping the recorded selection.")
+        return False
+    previous = {
+        Path(path).parent.name
+        for path in paths
+        if path.endswith("/SKILL.md") and path.count("/") == 2
+    }
+    return bool(previous) and previous == set(record["skills"])
+
+
+def updated_targets(record, follow_defaults):
+    available = available_skills()
+    if not available:
+        raise SystemExit("No default skills found. Check the checkout before updating.")
+    names = available
+    if not follow_defaults:
+        selected = set(record["skills"])
+        if "git" in selected and "git" not in available:
+            selected.add("git-master")
+        names = sorted(selected.intersection(available))
+    links = targets(record["hosts"], names, False)
+    # Keep the original policy and manual command locations even if CODEX_HOME changed.
+    links.update(
+        {k: v for k, v in record["links"].items() if not v.startswith("skills/")}
+    )
+    for path in links.keys() - record["links"].keys():
+        if os.path.lexists(path):
+            raise SystemExit(f"New skill conflicts with existing path: {path}")
+    backups = {k: v for k, v in record["backups"].items() if k in links}
+    return names, links, backups
+
+
 def check_install(record):
     errors = []
     for name, resource in record["links"].items():
@@ -158,26 +204,28 @@ def apply(record, new, bundle, work):
     with ExitStack() as undo:
         if record:
             check_install(record)
-            if not new or copies:
-                for i, name in enumerate(record["links"]):
+            for i, name in enumerate(record["links"]):
+                removed = not new or name not in new["links"]
+                if removed or copies:
                     move(Path(name), work / f"link-{i}", undo)
-                    if not new and name in record["backups"]:
-                        move(Path(record["backups"][name]), Path(name), undo)
+                if removed and name in record["backups"]:
+                    move(Path(record["backups"][name]), Path(name), undo)
             move(CURRENT, work / "previous", undo)
             move(RECORD, work / "old.json", undo)
         if new:
             move(bundle, CURRENT, undo)
-            if not record or copies:
-                for i, (name, resource) in enumerate(new["links"].items()):
-                    path = Path(name)
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    if not record and name in new["backups"]:
-                        move(path, Path(new["backups"][name]), undo)
-                    if copies:
-                        move(work / f"copy-{i}", path, undo)
-                    else:
-                        path.symlink_to(CURRENT / resource)
-                        undo.callback(path.unlink)
+            for i, (name, resource) in enumerate(new["links"].items()):
+                if record and not copies and name in record["links"]:
+                    continue
+                path = Path(name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if not record and name in new["backups"]:
+                    move(path, Path(new["backups"][name]), undo)
+                if copies:
+                    move(work / f"copy-{i}", path, undo)
+                else:
+                    path.symlink_to(CURRENT / resource)
+                    undo.callback(path.unlink)
             check_install(new)
             pending = work / "new.json"
             pending.write_text(json.dumps(new, indent=2))
@@ -202,8 +250,8 @@ def main():
         help="register the manual Deep Init command in Codex, Claude Code or Cursor",
     )
     install.add_argument("--agents", nargs="+", choices=HOSTS, default=HOSTS)
-    available = sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md"))
-    install.add_argument("--skills", nargs="+", choices=available, default=available)
+    available = available_skills()
+    install.add_argument("--skills", nargs="+", choices=available)
     install.add_argument(
         "--instructions", action="store_true", help="also install personal policy files"
     )
@@ -263,7 +311,8 @@ def run(args, parser):
     if args.action == "install":
         copies = args.copy
         hosts = sorted(set(args.agents))
-        names = sorted(set(args.skills))
+        follow_defaults = args.skills is None
+        names = sorted(set(args.skills or available_skills()))
         links = targets(hosts, names, args.instructions)
         if args.with_deep_init:
             if "antigravity" in hosts:
@@ -311,8 +360,9 @@ def run(args, parser):
                     "Local main has unpublished commits. Use --local to install them."
                 )
         copies = record.get("copies", False)
-        hosts, names = record["hosts"], record["skills"]
-        links, backups = record["links"], record["backups"]
+        hosts = record["hosts"]
+        follow_defaults = follows_defaults(record)
+        names, links, backups = updated_targets(record, follow_defaults)
 
     with TemporaryDirectory(dir=STATE) as tmp:
         work = Path(tmp)
@@ -329,6 +379,7 @@ def run(args, parser):
         if git("status", "--porcelain"):
             revision += "+local"
         new = dict(
+            follow_defaults=follow_defaults,
             copies=copies,
             hosts=hosts,
             skills=names,
@@ -340,6 +391,13 @@ def run(args, parser):
         )
         if new != record:
             apply(record, new, bundle, work)
+        if record:
+            for label, changed in (
+                ("Added", set(names) - set(record["skills"])),
+                ("Removed", set(record["skills"]) - set(names)),
+            ):
+                if changed:
+                    print(label + ":", ", ".join(sorted(changed)))
         print("Verified", revision, "in", STATE)
 
 

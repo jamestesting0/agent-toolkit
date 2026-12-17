@@ -17,7 +17,7 @@ Start a fresh session after installation.
 
 ## Skills
 
-[Research](skills/research/SKILL.md) · [Karpathy Guidelines](skills/karpathy-guidelines/SKILL.md) · [Optimize](skills/optimize/SKILL.md) · [Review Work](skills/review-work/SKILL.md) · [Git](skills/git/SKILL.md) · [UI Clarity](skills/ui-clarity/SKILL.md) · [Visual Review](skills/visual-review/SKILL.md) · [Explain Clearly](skills/explain-clearly/SKILL.md)
+[Research](skills/research/SKILL.md) · [Karpathy Guidelines](skills/karpathy-guidelines/SKILL.md) · [Optimize](skills/optimize/SKILL.md) · [Review Work](skills/review-work/SKILL.md) · [Git Master](skills/git-master/SKILL.md) · [UI Clarity](skills/ui-clarity/SKILL.md) · [Visual Review](skills/visual-review/SKILL.md) · [Explain Clearly](skills/explain-clearly/SKILL.md)
 
 [Deep Init](INSTALL.md#deep-init) creates or refreshes `AGENTS.md`, architecture and testing guides, and local rules. It runs only when explicitly invoked.
 

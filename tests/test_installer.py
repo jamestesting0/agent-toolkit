@@ -1,5 +1,6 @@
 """Exercise the CLI in a disposable checkout and user profile."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -133,6 +134,54 @@ class Installer(unittest.TestCase):
         self.assertFalse((self.home / ".cursor").exists())
         self.assertFalse((self.shared / "deep-init").exists())
         self.cli("uninstall")
+
+    def test_full_update_follows_catalog_and_restores_displaced_skill(self):
+        original = self.shared / "research"
+        original.mkdir(parents=True)
+        (original / "personal").write_bytes(b"mine")
+        self.cli("install", "--replace", "--with-deep-init", "--instructions")
+        # Older installations recorded the selected names but did not record the mode.
+        manifest = self.home / ".local/share/agent-toolkit/install.json"
+        data = json.loads(manifest.read_text())
+        data.pop("follow_defaults", None)
+        manifest.write_text(json.dumps(data))
+        self.git("clone", "-q", ".", "../client")
+        self.git("mv", "skills/research", "skills/new-skill")
+        self.git("commit", "-qm", "change default skills")
+        self.repo = self.root / "client"
+        self.cli("update")
+        for base in (self.shared, self.claude):
+            self.assertTrue((base / "new-skill/SKILL.md").is_file())
+        self.assertEqual((original / "personal").read_bytes(), b"mine")
+        self.assertFalse(os.path.lexists(self.claude / "research"))
+        self.assertTrue((self.codex / "skills/deep-init/SKILL.md").exists())
+        self.assertTrue((self.codex / "AGENTS.md").exists())
+        self.cli("uninstall")
+        self.assertFalse(os.path.lexists(self.shared / "new-skill"))
+        self.assertTrue((original / "personal").exists())
+
+    def test_new_skill_conflict_keeps_previous_install(self):
+        self.cli("install", "--copy")
+        (self.repo / "skills/research").rename(self.repo / "skills/added")
+        conflict = self.claude / "added"
+        conflict.write_bytes(b"mine")
+        self.cli("update", "--local", fails=True)
+        self.cli("status")
+        self.assertEqual(conflict.read_bytes(), b"mine")
+        self.assertTrue((self.shared / "research/SKILL.md").exists())
+        self.assertFalse((self.shared / "added").exists())
+        conflict.unlink()
+        self.cli("update", "--local")
+        self.assertTrue((self.shared / "added/SKILL.md").exists())
+        self.assertFalse((self.claude / "research").exists())
+
+    def test_explicit_selection_migrates_git_without_other_additions(self):
+        (self.repo / "skills/git-master").rename(self.repo / "skills/git")
+        self.cli("install", "--skills", "git", "research")
+        (self.repo / "skills/git").rename(self.repo / "skills/git-master")
+        shutil.rmtree(self.repo / "skills/research")
+        self.cli("update", "--local")
+        self.assertEqual([p.name for p in self.shared.iterdir()], ["git-master"])
 
     def test_copy_update_and_restore(self):
         dest = self.shared / "research"

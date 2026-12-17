@@ -61,12 +61,19 @@ and installation state live under `~/.local/share/agent-toolkit/`.
 ## Update or remove
 
 ```sh
-./agent-toolkit update       # fast-forward a clean main from origin and refresh selected skills
+./agent-toolkit update       # fast-forward a clean main from origin and sync managed skills
 ./agent-toolkit status       # check installed files and links against the installation record
 ./agent-toolkit uninstall    # remove managed links and restore backed-up paths
 ```
 
-Updates are explicit and keep the original selection. Use `update --local` for a reviewed checkout
+Each `update` adds new default skills and removes retired ones. Installs made with `--skills`
+stay limited to the selected skills. Both modes migrate `git` to `git-master`, restore displaced
+files when a skill retires and leave Deep Init and personal instructions as configured.
+A conflicting new destination stops the update. Older installs follow defaults if their recorded
+selection matches the full catalog at the installed revision. If upgrading from the old installer,
+pull the latest checkout first with `git pull --ff-only origin main` on a clean main branch.
+
+Use `update --local` for a reviewed checkout
 or an earlier revision without pulling. If an installed file or link changes locally, update and
 removal stop. Save your edits separately and restore the recorded version before continuing.
 The manager rolls back file moves on errors. Git checkout changes are separate.

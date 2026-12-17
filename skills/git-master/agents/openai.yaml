@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git Master"
+  short_description: "Manage commits, branch history and pull requests"
+  default_prompt: "Use $git-master to inspect the outgoing changes and recommend how to group them into commits."

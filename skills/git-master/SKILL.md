@@ -1,15 +1,15 @@
 ---
-name: git
+name: git-master
 description: "Commit or push changes, manage branches and worktrees, sync or rewrite history, resolve conflicts, recover work, trace regressions, or open, update and merge pull requests. Use for 'commit and push', 'merge it', 'when did this break?' and stacked PRs. Skip routine status or diff inspection, code review alone and general Git explanations."
 ---
 
-# Git
+# Git Master
 
 Identify the requested endpoint. A commit stays local unless publication was requested.
 A push does not imply a PR. A review does not authorize edits or a merge. Honor explicit
 holds and reuse authorization already given for this work.
 
-- For a PR, stack, remote checks or merge, read [Pull requests](references/pull-requests.md).
+- For a PR, stack, remote checks or hosted merge, read [Pull requests](references/pull-requests.md).
 - For history questions, recovery, conflicts, worktrees or a rewrite, read
   [History and recovery](references/history.md).
 - For a routine commit or push, use the steps below. Keep routine checks quiet.
@@ -20,6 +20,8 @@ Confirm the checkout, current branch or detached HEAD, intended destination and 
 repository rules. Use an explicit working directory for each repository. Inspect status,
 staged and unstaged changes separately, and relevant untracked files. Check for an operation
 in progress before touching the index. A resolved merge may still need its merge commit.
+If an operation is underway, preserve its index and resolve its status before ordinary staging.
+Never split a merge result into path-limited commits.
 
 Use the request, starting state and actual changes to determine ownership. A path you edited
 can contain someone else's work. Preserve unrelated changes, including what was already staged.
@@ -43,12 +45,13 @@ stop dependent operations, diagnose and retry safely. Recheck state after a hand
    specific overlap. For example, if a teammate has staged a schema change and you fixed a
    handler, check whether the handler relies on that schema before committing it alone.
    Never clear the index or stash another person's work to simplify the task.
-4. Check the candidate for whitespace errors and leftover conflict markers. Reuse checks that cover the candidate. If tests passed only with unrelated local edits present,
-   verify the isolated result when those edits could affect it. For a conditional gate, resolve
+4. Check the candidate for whitespace errors and leftover conflict markers. Reuse valid checks.
+   If unrelated edits could have influenced the tests, verify the isolated result.
+   For a conditional gate, resolve
    authorized blockers and recheck before committing. Leave an inconclusive gate open.
 5. Respect hooks. If a hook edits files, inspect the change and repeat affected checks. Verify
-   the resulting commit against its parent and check what remains staged or dirty. If the intended
-   change is already committed, skip the duplicate and continue any requested push.
+   the resulting commit against the reviewed candidate and check what remains staged or dirty.
+   If the intended change is already committed, skip the duplicate and continue any requested push.
 
 ## Publish and verify
 
@@ -58,8 +61,9 @@ intended base. An earlier local commit can ride along even when the latest commi
 scoped. If it is unrelated, isolate the requested change on an authorized base or ask about the
 specific extra history before publishing.
 
-Push the verified revision to the intended ref. A rejected push calls for inspecting the new
-remote commits. Never escalate to a forced update automatically. If delivery is uncertain,
+Before pushing, confirm no operation is unfinished. If another writer could move HEAD,
+push the reviewed commit ID to the explicit destination branch. Never push an unreviewed tip.
+If a push fails, distinguish a stale branch from authentication, policy or network errors. Never escalate to a forced update automatically. If delivery is uncertain,
 read the remote ref before retrying. Verify the published SHA on the destination. If the branch
 advanced again, check ancestry before deciding whether publication failed.
 
