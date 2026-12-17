@@ -1,7 +1,28 @@
 # Agent Toolkit
 
-Personal instructions and portable skills for engineering, research and technical communication.
-The personal policy lives in [instructions/AGENTS.md](instructions/AGENTS.md). You can also use each skill independently.
+Seven skills for coding agents. Research a design, improve performance, review a change,
+simplify a UI or get a clear explanation of unfamiliar code.
+
+## Quick start
+
+**Copy this prompt into Codex, Claude Code, Antigravity or Cursor** on the machine where you want the skills.
+
+```text
+Install all seven skills from https://github.com/jamestesting0/agent-toolkit
+for the coding agent I'm using now. Ask which agent only if you're unsure.
+
+Keep the checkout outside my project. Follow the README to preview and
+install with --agents set to this agent. Leave personal instructions alone.
+Ask before replacing files or changing an existing installation.
+
+Run the toolkit's status command and tell me what was installed and where.
+```
+
+Start a new session and ask **“Which Agent Toolkit skills can you see?”** Codex, Antigravity
+and Cursor share `~/.agents/skills/`, so installing for one can make the skills visible to
+the others. Claude Code uses `~/.claude/skills/`.
+
+## What you can ask
 
 | Skill | Try asking |
 | --- | --- |
@@ -15,23 +36,29 @@ The personal policy lives in [instructions/AGENTS.md](instructions/AGENTS.md). Y
 
 ## Install
 
-Use Python 3.10+ and Git on Windows, macOS or Linux. From the repository checkout, preview
-the destinations before installing. On Windows, use PowerShell or Command Prompt.
+For manual installation, use Git and Python 3.10+ on Windows, macOS or Linux.
+Run the commands from a checkout of this repository.
+
+Choose the agent running the session, even when using a client like T3 Code. Use
+`--agents codex`, `--agents claude`, `--agents antigravity` or `--agents cursor`.
+The examples install for Codex. Omit `--agents codex` to install for all four.
+
+**Windows (PowerShell or Command Prompt)**
 
 ```powershell
-py -3 agent-toolkit install --dry-run
-py -3 agent-toolkit install
+py -3 agent-toolkit install --agents codex --dry-run
+py -3 agent-toolkit install --agents codex
 py -3 agent-toolkit status
 ```
 
 If Python is on your PATH, `python agent-toolkit` works too. For any command below, replace
 `./agent-toolkit` with `py -3 agent-toolkit` on Windows.
 
-On macOS and Linux, run
+**macOS and Linux**
 
 ```sh
-./agent-toolkit install --dry-run
-./agent-toolkit install
+./agent-toolkit install --agents codex --dry-run
+./agent-toolkit install --agents codex
 ./agent-toolkit status
 ```
 
@@ -50,10 +77,8 @@ Windows installs managed copies without administrator rights, Developer Mode or 
 On macOS and Linux the manager links to one shared copy by default. Use `install --copy` to
 choose copies instead. Updates preserve this choice and refresh all managed destinations.
 
-Here `~` means your user profile, typically `%USERPROFILE%` on Windows. Compatible agents can
-discover the shared directory even if you select just Codex. Claude gets its own directory. Check for
-same-name overrides in host-specific folders. In T3 Code, install on the machine running the
-provider. Start a fresh session to verify discovery.
+Here `~` means your user profile, typically `%USERPROFILE%` on Windows. If a skill is missing
+in a fresh session, check for same-name overrides in host-specific folders.
 
 ### Personal instructions and existing files
 
