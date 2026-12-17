@@ -1,24 +1,47 @@
-# Agent Toolkit
+<h1 align="center">Agent Toolkit</h1>
 
-Eight everyday skills and one optional setup tool for Codex, Claude Code, Antigravity and Cursor.
+<p align="center">
+  <strong>Spend less time supervising your coding agent.</strong><br>
+  Eight portable skills for Codex, Claude Code, Antigravity and Cursor.
+</p>
 
-## Install
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#skills">Skills</a> ·
+  <a href="INSTALL.md">Installation guide</a>
+</p>
 
-Paste this into your coding agent.
+## Quick start
+
+Paste this into your coding agent, then start a fresh session.
 
 ```text
-Install the eight default skills from https://github.com/jamestesting0/agent-toolkit
-for the agent I’m using now. Clone or reuse the repo outside my project. Follow INSTALL.md.
-Preview first, leave personal instructions alone and ask before replacing anything.
-Verify the installation and tell me where you put it.
+Install the default skills from https://github.com/jamestesting0/agent-toolkit
+for the agent I’m using now. Clone or reuse the repo outside my project.
+Follow INSTALL.md. Preview first and ask before replacing existing files.
+Keep my personal instructions intact. Verify the install and report the location.
 ```
-
-Start a fresh session after installation.
 
 ## Skills
 
-[Research](skills/research/SKILL.md) · [Karpathy Guidelines](skills/karpathy-guidelines/SKILL.md) · [Optimize](skills/optimize/SKILL.md) · [Review Work](skills/review-work/SKILL.md) · [Git Master](skills/git-master/SKILL.md) · [UI Clarity](skills/ui-clarity/SKILL.md) · [Visual Review](skills/visual-review/SKILL.md) · [Explain Clearly](skills/explain-clearly/SKILL.md)
+Describe the outcome in plain language. Your agent can pick the right skill for the job.
 
-[Deep Init](INSTALL.md#deep-init) creates or refreshes `AGENTS.md`, architecture and testing guides, and local rules. It runs only when explicitly invoked.
+| Skill | What you can stop repeating |
+| :--- | :--- |
+| [**Research**](skills/research/SKILL.md) | “Study real projects. Tell me what fits ours and why.” |
+| [**Karpathy Guidelines**](skills/karpathy-guidelines/SKILL.md) | “Keep it simple. Fix the cause and test the fix.” |
+| [**Optimize**](skills/optimize/SKILL.md) | “Find the bottleneck. Show me the time saved.” |
+| [**UI Clarity**](skills/ui-clarity/SKILL.md) | “Make the next step obvious. Keep the controls I need.” |
+| [**Visual Review**](skills/visual-review/SKILL.md) | “Check the actual screen. Can I reach every control on mobile?” |
+| [**Review Work**](skills/review-work/SKILL.md) | “Try to break it. What would stop us from shipping?” |
+| [**Git Master**](skills/git-master/SKILL.md) | “Leave my other edits alone. Check what’s going into the push.” |
+| [**Explain Clearly**](skills/explain-clearly/SKILL.md) | “Give me the answer first. Let me choose how deep to go.” |
 
-[Install, update or remove](INSTALL.md) · [Personal instructions](instructions/AGENTS.md) · [Sources](SOURCES.md)
+### Setting up a repository?
+
+[**Deep Init**](INSTALL.md#deep-init) maps where changes belong, which rules apply and how to verify them.
+It writes or refreshes `AGENTS.md` and project guides **only when you ask**.
+
+---
+
+[Update or uninstall](INSTALL.md#update-or-remove) · [Personal instructions](instructions/AGENTS.md) · [Sources](SOURCES.md)
