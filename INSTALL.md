@@ -1,0 +1,93 @@
+# Installation
+
+Use Git and Python 3.10+ on Windows, macOS or Linux. Clone this repository into a
+permanent folder outside your project, or reuse your existing checkout. Run commands from
+that folder on the machine running the agent.
+
+Choose the agent running the session, even when using a client like T3 Code. Use
+`--agents codex`, `--agents claude`, `--agents antigravity` or `--agents cursor`.
+Ask which agent only if the session is ambiguous. The examples install for Codex.
+Omit `--agents codex` to install for all four. To add the optional
+[Deep Init command](#deep-init), include `--with-deep-init` on the first install.
+
+**Windows (PowerShell or Command Prompt)**
+
+```powershell
+py -3 agent-toolkit install --agents codex --dry-run
+py -3 agent-toolkit install --agents codex
+py -3 agent-toolkit status
+```
+
+If Python is on your PATH, `python agent-toolkit` works too. For any command below, replace
+`./agent-toolkit` with `py -3 agent-toolkit` on Windows.
+
+**macOS and Linux**
+
+```sh
+./agent-toolkit install --agents codex --dry-run
+./agent-toolkit install --agents codex
+./agent-toolkit status
+```
+
+Installation defaults to the seven everyday skills, with personal instructions left alone. To select a
+subset, use e.g. `./agent-toolkit install --agents codex claude --skills research optimize`.
+Choose your options on the first install. Uninstall and reinstall to change the selection.
+
+| Harness | Global skills | Optional personal policy |
+| --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills/` | `$CODEX_HOME/AGENTS.md`, defaulting to `~/.codex/AGENTS.md` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` | `~/.claude/CLAUDE.md` |
+| [Antigravity](https://antigravity.google/docs/skills/) | `~/.agents/skills/` | `~/.gemini/config/AGENTS.md` |
+| [Cursor](https://cursor.com/docs/skills) | `~/.agents/skills/` | Manually merge preferences in [User Rules](https://cursor.com/docs/rules) |
+
+Windows installs managed copies without administrator rights, Developer Mode or a Unix shell.
+On macOS and Linux the manager links to one shared copy by default. Use `install --copy` to
+choose copies instead. Updates preserve this choice and refresh all managed destinations.
+
+Here `~` means your user profile, typically `%USERPROFILE%` on Windows. If a skill is missing
+in a fresh session, check for same-name overrides in host-specific folders.
+
+### Personal instructions and existing files
+
+Review [James's preferences](instructions/AGENTS.md) before adding `--instructions` to install.
+For a customized policy, merge the desired sections manually instead. Cursor User Rules are
+always manual.
+
+If any destination is occupied, installation stops before changing your files. Preview the
+same options with `--dry-run`. Only use `--replace` if you want **all listed conflicts** moved
+aside and replaced. Existing settings at those paths will be inactive until restored. Backups
+and installation state live under `~/.local/share/agent-toolkit/`.
+
+## Update or remove
+
+```sh
+./agent-toolkit update       # fast-forward a clean main from origin and refresh selected skills
+./agent-toolkit status       # check installed files and links against the installation record
+./agent-toolkit uninstall    # remove managed links and restore backed-up paths
+```
+
+Updates are explicit and keep the original selection. Use `update --local` for a reviewed checkout
+or an earlier revision without pulling. If an installed file or link changes locally, update and
+removal stop. Save your edits separately and restore the recorded version before continuing.
+The manager rolls back file moves on errors. Git checkout changes are separate.
+
+For a temporary bundle without installing anything, run `./agent-toolkit stage`. It prints the
+directory containing the policy and seven everyday skills.
+
+## Deep Init
+
+[Deep Init](manual/deep-init/SKILL.md) runs only on explicit request. You can use it directly
+from this checkout in any agent. Replace the example path with the full path to the skill.
+
+```text
+Use deep-init at /path/to/agent-toolkit/manual/deep-init/SKILL.md to initialize this repository.
+```
+
+For a native command, use the installer so it applies the client’s invocation controls. Add `--with-deep-init` to the preview and install commands.
+Use `$deep-init` in Codex or `/deep-init` in Claude Code and Cursor. Append “audit only”
+for a read-only assessment or “refresh the database guides” for a focused update.
+
+The seven everyday skills keep their normal locations. Deep Init uses the selected clients’
+own skills directories under `$CODEX_HOME` (default `~/.codex`), `~/.claude` and `~/.cursor`.
+This keeps it out of shared discovery. On Antigravity use the file path above, even for a
+multi-client installation. Existing installations can also use the path without reinstalling.

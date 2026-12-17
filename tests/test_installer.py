@@ -35,7 +35,7 @@ class Installer(unittest.TestCase):
             TMP=tmp.name,
             TEMP=tmp.name,
         )
-        for name in ("instructions", "skills", "scripts"):
+        for name in ("instructions", "skills", "scripts", "manual"):
             shutil.copytree(ROOT / name, self.repo / name)
         shutil.copy2(ROOT / "agent-toolkit", self.repo)
         self.git("init", "-q", "-b", "main")
@@ -72,6 +72,14 @@ class Installer(unittest.TestCase):
         self.cli("install")
         self.cli("status")
         self.assertFalse((self.codex / "AGENTS.md").exists())
+        for base in (
+            self.shared,
+            self.claude,
+            self.codex / "skills",
+            self.home / ".cursor/skills",
+            staged / "skills",
+        ):
+            self.assertFalse((base / "deep-init").exists())
         for entry in (self.repo / "skills").glob("*/SKILL.md"):
             for base in (self.shared, self.claude):
                 dest = base / entry.parent.name
@@ -79,6 +87,52 @@ class Installer(unittest.TestCase):
                 self.assertEqual((dest / "SKILL.md").read_bytes(), entry.read_bytes())
         self.cli("uninstall")
         self.assertEqual(list(self.shared.iterdir()), [])
+
+    def test_manual_skill_is_private_and_survives_update(self):
+        args = ["install", "--with-deep-init", "--skills", "research"]
+        for mode in ([], ["--copy"]):
+            with self.subTest(mode=mode):
+                self.cli(*args, *mode)
+                source = self.repo / "manual/deep-init/SKILL.md"
+                with source.open("a", encoding="utf-8") as skill:
+                    skill.write("\nUpdated guide.\n")
+                self.cli("update", "--local")
+                paths = [
+                    base / "deep-init"
+                    for base in (
+                        self.codex / "skills",
+                        self.claude,
+                        self.home / ".cursor/skills",
+                    )
+                ]
+                self.assertFalse((self.shared / "deep-init").exists())
+                for path in paths:
+                    installed = (path / "SKILL.md").read_text(encoding="utf-8")
+                    self.assertEqual(
+                        installed.split("---", 2)[2],
+                        source.read_text(encoding="utf-8").split("---", 2)[2],
+                    )
+                    frontmatter = installed.split("---", 2)[1]
+                    self.assertIn(
+                        "disable-model-invocation: true", frontmatter.splitlines()
+                    )
+                    metadata = (path / "agents/openai.yaml").read_text(encoding="utf-8")
+                    self.assertIn(
+                        "policy:\n  allow_implicit_invocation: false", metadata
+                    )
+                self.cli("uninstall")
+                for path in paths:
+                    self.assertFalse(os.path.lexists(path))
+
+    def test_manual_skill_respects_selected_host(self):
+        self.cli("install", "--agents", "antigravity", "--with-deep-init", fails=True)
+        self.assertFalse(self.shared.exists())
+        self.cli("install", "--agents", "codex", "--with-deep-init")
+        self.assertTrue((self.codex / "skills/deep-init/SKILL.md").is_file())
+        self.assertFalse(self.claude.exists())
+        self.assertFalse((self.home / ".cursor").exists())
+        self.assertFalse((self.shared / "deep-init").exists())
+        self.cli("uninstall")
 
     def test_copy_update_and_restore(self):
         dest = self.shared / "research"

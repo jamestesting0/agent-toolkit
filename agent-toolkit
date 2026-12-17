@@ -24,6 +24,13 @@ STATE = HOME / ".local/share/agent-toolkit"
 CURRENT = STATE / "current"
 RECORD = STATE / "install.json"
 HOSTS = ("codex", "claude", "antigravity", "cursor")
+CODEX_HOME = Path(os.getenv("CODEX_HOME") or HOME / ".codex").absolute()
+DEEP_INIT = "manual/deep-init"
+PRIVATE_SKILLS = {
+    "codex": CODEX_HOME / "skills",
+    "claude": HOME / ".claude/skills",
+    "cursor": HOME / ".cursor/skills",
+}
 
 
 def git(*args):
@@ -35,6 +42,21 @@ def copy_resource(source, dest):
         shutil.copytree(source, dest, symlinks=True)
     else:
         shutil.copy2(source, dest)
+
+
+def stage_deep_init(bundle):
+    # Codex uses agents/openai.yaml. Claude Code and Cursor read the frontmatter.
+    dest = bundle / DEEP_INIT
+    source = ROOT / DEEP_INIT
+    (dest / "agents").mkdir(parents=True)
+    shutil.copy2(source / "agents/openai.yaml", dest / "agents/openai.yaml")
+    skill = dest / "SKILL.md"
+    text = (source / "SKILL.md").read_text(encoding="utf-8")
+    if not text.startswith("---\n"):
+        raise SystemExit("Missing Deep Init frontmatter")
+    skill.write_text(
+        "---\ndisable-model-invocation: true\n" + text[4:], encoding="utf-8"
+    )
 
 
 def stage(bundle, names, policy=True):
@@ -88,7 +110,7 @@ def targets(hosts, names, policy):
             links[HOME / ".claude" / resource] = resource
     if policy:
         destinations = {
-            "codex": Path(os.getenv("CODEX_HOME") or HOME / ".codex") / "AGENTS.md",
+            "codex": CODEX_HOME / "AGENTS.md",
             "claude": HOME / ".claude/CLAUDE.md",
             "antigravity": HOME / ".gemini/config/AGENTS.md",
         }
@@ -174,6 +196,11 @@ def main():
         default=os.name == "nt",
         help="install copies instead of links (default on Windows)",
     )
+    install.add_argument(
+        "--with-deep-init",
+        action="store_true",
+        help="register the manual Deep Init command in Codex, Claude Code or Cursor",
+    )
     install.add_argument("--agents", nargs="+", choices=HOSTS, default=HOSTS)
     available = sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md"))
     install.add_argument("--skills", nargs="+", choices=available, default=available)
@@ -220,6 +247,8 @@ def run(args, parser):
     if record:
         print("Installed:", record["revision"], "/", ", ".join(record["hosts"]))
         print("Skills:", ", ".join(record["skills"]))
+        if DEEP_INIT in record["links"].values():
+            print("Manual command: deep-init")
         print("Instructions:", "managed" if record["policy"] else "manual")
         check_install(record)
     elif args.action in ("status", "uninstall"):
@@ -236,6 +265,15 @@ def run(args, parser):
         hosts = sorted(set(args.agents))
         names = sorted(set(args.skills))
         links = targets(hosts, names, args.instructions)
+        if args.with_deep_init:
+            if "antigravity" in hosts:
+                message = f"Antigravity: invoke Deep Init by path at {ROOT / DEEP_INIT / 'SKILL.md'}"
+                if hosts == ["antigravity"]:
+                    parser.error(message)
+                print(message)
+            for host in hosts:
+                if host in PRIVATE_SKILLS:
+                    links[str(PRIVATE_SKILLS[host] / "deep-init")] = DEEP_INIT
         if record:
             if (
                 record["links"] != links
@@ -285,6 +323,8 @@ def run(args, parser):
         bundle = work / "bundle"
         bundle.mkdir()
         stage(bundle, names, "AGENTS.md" in links.values())
+        if DEEP_INIT in links.values():
+            stage_deep_init(bundle)
         revision = git("rev-parse", "--short", "HEAD")
         if git("status", "--porcelain"):
             revision += "+local"

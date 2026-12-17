@@ -1,9 +1,9 @@
 name: Installer
 on:
   push:
-    paths: [agent-toolkit, scripts/stage.sh, tests/test_installer.py, .github/workflows/installer.yml]
+    paths: [agent-toolkit, "manual/deep-init/**", scripts/stage.sh, tests/test_installer.py, .github/workflows/installer.yml]
   pull_request:
-    paths: [agent-toolkit, scripts/stage.sh, tests/test_installer.py, .github/workflows/installer.yml]
+    paths: [agent-toolkit, "manual/deep-init/**", scripts/stage.sh, tests/test_installer.py, .github/workflows/installer.yml]
 permissions:
   contents: read
 jobs:

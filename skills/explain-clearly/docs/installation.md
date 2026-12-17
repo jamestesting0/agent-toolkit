@@ -1,6 +1,6 @@
 # Standalone installation archive
 
-These instructions describe the original standalone project. For this checkout use the [toolkit guide](../../../README.md).
+These instructions describe the original standalone project. For this checkout use the [toolkit guide](../../../INSTALL.md).
 
 [README](../README.md) · [Skill instructions](../SKILL.md) · [License](../LICENSE)
 
