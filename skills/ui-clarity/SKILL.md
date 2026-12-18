@@ -11,7 +11,7 @@ readability and interaction. Simplify framing before adding decoration. Preserve
 
 ## Choose the scope
 
-- **Explore** — show genuinely different options with stable letters, the same realistic content and
+- **Explore** — show genuinely different options with stable labels (A, B, C), the same realistic content and
   comparable dimensions. Explain the trade-off and recommend one. Keep mockups separate from product
   files. Mark which details are illustrative and which the user has chosen.
 - **Preview an existing change** — use its actual rendering path and representative data when
@@ -34,10 +34,12 @@ stay distinguishable. Use persistent labels. Keep essential meaning outside plac
 Use accessible names, consistent vocabulary and correct pluralization. Never perform a broad text
 replacement across stored values, historical quotes, identifiers and presentation.
 
-Give the main artifact space. Align actions with their objects. Try grouping, typography and space
-before another card or badge. Use a coherent icon family, visible focus and cues beyond color.
-Keep relevant status, scope, unsaved changes, uncertainty and conflicts apparent. A reported result,
-a verified result and a later interpretation can coexist.
+Give the main artifact space. Align actions with their objects, keep one clear primary action per
+view or step, and visually demote secondary and destructive actions. Try grouping, typography and
+space before another card or badge. Use a coherent icon family, visible focus and cues beyond color.
+Design useful empty and loading states alongside the filled state, and keep relevant status, scope,
+unsaved changes, uncertainty and conflicts apparent. A reported result, a verified result and a
+later interpretation can coexist.
 
 ## Preserve the journey
 

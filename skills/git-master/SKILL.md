@@ -49,9 +49,10 @@ stop dependent operations, diagnose and retry safely. Recheck state after a hand
    If unrelated edits could have influenced the tests, verify the isolated result.
    For a conditional gate, resolve
    authorized blockers and recheck before committing. Leave an inconclusive gate open.
-5. Respect hooks. If a hook edits files, inspect the change and repeat affected checks. Verify
-   the resulting commit against the reviewed candidate and check what remains staged or dirty.
-   If the intended change is already committed, skip the duplicate and continue any requested push.
+5. Respect hooks; never bypass them with `--no-verify` without explicit authorization. If a hook
+   edits files, inspect the change and repeat affected checks. Verify the resulting commit against
+   the reviewed candidate and check what remains staged or dirty. If the intended change is already
+   committed, skip the duplicate and continue any requested push.
 
 ## Publish and verify
 

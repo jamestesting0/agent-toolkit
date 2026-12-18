@@ -52,8 +52,9 @@ one guide per directory.
 Prefer a task table over a folder tree. Keep the root short. When a shared rule changes, update its owner and any affected links together. Link stable relative
 paths and name relevant symbols or tests. For a generated index, identify the input, generator
 and drift check. Never hand-edit generated output. Avoid static inventories that will go stale.
-Record durable constraints and decisions. Omit session history, temporary workarounds without
-evidence and lists of speculative refactors.
+Record durable, non-obvious constraints and decisions. Omit obvious framework defaults, details
+already clear from package manifests, session history, temporary workarounds without evidence and
+lists of speculative refactors.
 
 ## Verify from the reader’s perspective
 

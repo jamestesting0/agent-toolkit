@@ -28,7 +28,8 @@ that fit its size and stakes. Leaving well-matched code alone is a valid result.
 
 Confirm the repository root, requested subtree, branch and pending local changes first. On large or
 multi-component repositories, scope to the requested or active area first. Preserve unrelated dirty
-work, ignored files and generated artifacts.
+work, ignored files and generated artifacts; if pending local edits overlap files you need to
+restructure, pause to checkpoint or confirm before modifying them.
 
 ## Calibrate to the repository
 

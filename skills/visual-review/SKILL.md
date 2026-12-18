@@ -34,10 +34,12 @@ end-of-scroll states. Review meaning, hierarchy, copy, interaction, presentation
 in that order. Check that labels, permissions and visible results match actual state.
 
 - **Web and apps** — walk forward and back, including focus return, empty results, dirty edits,
-  errors and recovery where affected. Check scroll ownership, fixed bars and hit targets. For broad
-  changes sample phone, tablet and desktop widths, short landscape, supported themes and 200% zoom.
-  Try 320, 390, 768, 1024 and 1440 CSS pixels as useful samples. Probe unstable wrapping between them.
-  Inspect meaningful motion at start, middle and end, then interrupt, reverse and try reduced motion.
+  errors and recovery where affected. Check browser console errors, failed network or asset loads,
+  scroll ownership, fixed bars and hit targets alongside screenshots. Start with the affected
+  viewport plus one narrow mobile (~390 px) and one desktop (~1280–1440 px) check; expand to extra
+  widths (320, 768, 1024 px), short landscape, supported themes, 200% zoom or motion phases
+  (start, middle, end, interrupt, reverse and reduced motion) only when the change puts wrapping,
+  contrast or animation at risk.
 - **Chat** — inspect compact widths, long names, disabled or stale controls and duplicate responses.
   Inspect the final crop, rendered mentions, links and attachments. If two previews disagree,
   compare their revision, inputs and rendering paths. Label simulations and their limits.

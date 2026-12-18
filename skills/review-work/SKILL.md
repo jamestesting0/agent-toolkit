@@ -19,8 +19,10 @@ unless fixes are also authorized.
 - **Implementation** — inspect the actual diff and surrounding callers. Check behavior and project
   guarantees separately. Trace one normal path, its reverse or recovery path, and the failure that
   would matter most. Include shared consumers. Look for an untested path that would still give green
-  checks, such as a mock accepting a write with no matching record. For architectural changes,
-  check who owns the rule, whether old callers still work and what a likely next change costs.
+  checks, such as a mock accepting a write with no matching record. Check auth, permissions, trust
+  boundaries and backward compatibility with existing persisted data or callers when touched. For
+  architectural changes, check who owns the rule, whether old callers still work and what a likely
+  next change costs.
 - **Gate** — decide whether the deliverable is ready for its stated use. Check that the evidence
   covers the actual revision and user journey. Exercise the real surface where available and
   permitted. Reuse relevant rendered evidence for UI work. Code inspection cannot prove usability.
@@ -62,7 +64,9 @@ For a gate, lead with Pass, Fail or Inconclusive. For a focused review, answer t
 first. Explain what the verdict means for the requested decision before listing technical evidence.
 Group blockers by cause with severity, file and line or other location, trigger,
 impact and evidence. For each confirmed blocker still open, recommend a concrete remedy and how to
-verify it. When evidence is insufficient, identify the smallest check that would settle the question.
+verify it. List real non-blocking defects separately as follow-up notes rather than inflating them
+into blockers, and omit pure style preferences. When evidence is insufficient, identify the smallest
+check that would settle the question.
 A known failure remains a failure even with other checks pending. State the scope of a pass without inventing findings.
 A review-only task ends here. Continue any separately authorized follow-through. Approval alone
 grants no permission to merge or deploy.

@@ -15,8 +15,11 @@ Consider how the next contributor will find, change, test, and ship it.
   the operation fails? Decide how to distinguish success from a plausible wrong result before writing code.
 - Trace that result back to the rule, data, or boundary that controls it. Check the actual callers and the
   closest working example. Verify any supposed limitation before designing around it.
-- Treat a proposed cause as a hypothesis. Look for an observation that would distinguish it from another
-  plausible cause. If the evidence points elsewhere, address the cause you found.
+- Treat a proposed cause as a hypothesis. For a bug, reproduce the failure and inspect actual logs,
+  stack traces or runtime state before editing; rule out stale builds, caches or environment
+  mismatches first. Look for an observation that distinguishes the cause from competing hypotheses.
+  If a fix attempt does not resolve the failure, revert the failed guess and isolate further instead
+  of stacking speculative patches.
 
 For example, a stale leaderboard can mean a missed update, a failed delivery, or a deadline passing without
 a write. Check which occurred. A refresh on write cannot handle a deadline by itself. A timer may be
@@ -62,8 +65,11 @@ clear in the types or names. Follow the language and repository idioms.
 
 Before adding a guard, fallback, retry, lock, or timeout, identify a reachable state and the harm it causes.
 
-- Validate external inputs at the boundary. Inside, rely on established invariants. Repeat a check when a
-  caller bypasses the boundary, state can change, or a critical operation needs independent protection.
+- Validate external inputs at the boundary and enforce identity and permissions from trusted state,
+  never client-supplied claims. Pass untrusted data through parameterized APIs rather than
+  concatenating it into commands, queries or paths. Inside, rely on established invariants. Repeat a
+  check when a caller bypasses the boundary, state can change, or a critical operation needs
+  independent protection.
 - Consider impact as well as likelihood. Rare data loss can justify a safeguard. A state excluded by the
   caller's contract does not.
 - Catch the narrowest exception you can recover from, translate, or usefully explain. Otherwise let it
