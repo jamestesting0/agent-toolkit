@@ -1,65 +1,92 @@
 ---
 name: research
-description: Investigate primary sources, papers or professional implementations for new evidence. Use for “how do other projects solve this?”, “take inspiration”, or technical decisions that hinge on outside evidence. Skip explanations based on supplied material alone.
+description: Build deep technical understanding from primary sources, papers, specs and polished implementations. Use before designing difficult algorithms or unfamiliar systems, when studying proven works for inspiration, comparing approaches or tools, investigating upstream behavior, or answering technical questions that depend on outside evidence. Skip explanations based solely on already supplied material.
 ---
 
-# Research before choosing
+# Research for real understanding
 
-For a factual question, go straight to the relevant sources. Answer with evidence, its limits and
-any unresolved disagreement. Skip the project baseline and design comparison.
+Build an accurate, usable technical understanding from primary evidence instead of guessing from
+memory, echoing summaries or inventing a naive first draft when strong prior work exists. Match the
+depth to the stakes: a direct lookup for a narrow fact, a targeted check for a tool or upstream
+bug, or a thorough cross-approach study before designing a difficult algorithm, system or product.
+Research alone ends with clear technical understanding and actionable findings; when implementation
+is also requested, carry what you learned directly into the design and checks.
 
-For a design decision, identify the uncertainty that could change the choice. Research alone ends
-with findings. If implementation is requested, carry the findings into the plan and checks.
+## Frame the problem and scope
 
-## Establish the baseline
+Identify what you need to understand and what question, decision or build it serves:
 
-Read the existing implementation, relevant constraints, previous decisions and versions. Identify
-what already works, the simplest credible change and what must survive. For a slowdown, locate
-the expensive path first. State which unknown could reverse the choice. Treat a suggested solution
-as a candidate. Keep private code, names and logs out of public searches.
+- **Existing system:** read the local implementation, constraints, versions, past decisions and what
+  must keep working before searching outside. For a slowdown or defect, locate the real path first.
+- **New or hard problem:** pin down the goal, operating constraints, evaluation bar and the hardest
+  subproblems that determine whether the result actually works.
+- **Concept, spec or factual question:** skip local boilerplate and go straight to authoritative
+  primary sources.
 
-## Learn the mechanism
+Treat any proposed solution or early intuition as a hypothesis to test, not a conclusion to confirm.
+State which unknown would change the answer or design. Keep private code, internal names,
+credentials and logs out of public searches.
 
-Use a focused lookup for a narrow uncertainty. For an unfamiliar design, investigate strong,
-materially different approaches before committing. Select by workload, maturity and relevance.
-Popularity helps discovery. A smaller implementation with the same constraints may teach more.
+## Map the options before zooming in
 
-- For engineering precedents, follow an actual call from entry point to the decisive operation.
-  Read its tests and a failure path. Look at design notes, issues or changes that explain the
-  trade-off. Distinguish observed behavior from inferred author intent. Link the relevant source
-  at a stable revision when possible.
-- For paper-driven work, identify the contribution, assumptions, strongest baseline, evaluation
-  conditions and limitations. Compare the equations to the implementation. Check whether a claimed
-  improvement survives the same compute budget, data split, sequence length and hardware.
-- For interfaces, inspect the journey and recovery states that solve the same user problem.
-  Separate observed interactions from what a static image merely suggests.
-- Check version-sensitive facts against primary documentation and the installed version. For a new
-  dependency consider maintenance, license, integration cost and exit path. Borrow ideas without
-  assuming permission to copy code or assets.
+For a narrow factual or version-specific question, go straight to the authoritative source. For an
+unfamiliar domain, algorithm or design problem, map the **materially different families of
+approaches** before committing to one library, paper or pattern (for example, distinct algorithmic
+paradigms, architectures or product models), covering both battle-tested foundations and credible
+recent work.
 
-For each idea worth keeping, explain the problem it solves, how it works, what it assumes and what
-we would adopt, adapt or leave behind. Avoid counting forks or summaries as independent evidence.
+Choose references by craft, maturity and fit to the actual constraints, not popularity alone. A
+smaller, well-engineered implementation under matching constraints often teaches more than a
+famous repository. Prefer primary artifacts (source code, papers, specs, RFCs, official docs,
+changelogs and upstream issues) over derivative blog posts, summaries or forks repeating the same
+claim.
 
-## Try to change your mind
+## Study how strong works actually succeed
 
-Compare candidates on the same real case. Look for regressions, rejected designs or benchmarks
-where the favorite loses. Ask what a maintainer would have to debug a year from now. If a deciding
-question remains, use the smallest authorized, isolated check that can answer it. Otherwise describe
-the check and the result that would change the recommendation. Never treat published throughput as
-a local measurement or launch expensive jobs on the strength of a research request.
+Read past abstracts, READMEs and headline claims to understand the real mechanism and what
+separates a polished work from a toy version:
 
-For example, before adopting per-head segmentation, check whether the reference kernel assumes
-shared boundaries. Compare extra indexing and memory traffic with the current shared scheme.
-A quality gain measured at a different budget leaves the throughput decision open.
+- **Production code and libraries:** trace a real path from entry point to the decisive operation.
+  Inspect tests, defaults, edge cases and failure recovery, plus design notes, PRs or issues that
+  explain why a trade-off was chosen. Distinguish observed behavior from inferred author intent.
+- **Papers and algorithms:** identify the core mechanism, assumptions, strongest baseline,
+  evaluation conditions and known failure modes. Compare equations against reference code when
+  available, and check whether claimed gains survive equal compute budgets, data splits, scale and
+  hardware.
+- **Specs, protocols and versioned tools:** verify behavior against documentation for the exact
+  target version. Note invariants, limits, deprecations, migration traps, maintenance health,
+  license terms, integration cost and exit path.
+- **Interfaces and workflows:** examine real journeys, edge states and recovery paths rather than
+  static screenshots, and separate transferable interaction principles from context-specific style.
 
-## Hand off a decision
+Extract the non-obvious craft behind strong results: data and state representations, invariants,
+evaluation harnesses, sensible defaults, failure safeguards and the mistakes mature works already
+learned to avoid. Borrow ideas and principles without assuming permission to copy code or assets.
 
-Lead with the finding or recommendation and its main cost when applicable.
-Connect important claims to the exact sources or measurements. Say which ideas changed the
-plan and which failed local constraints. Separate observed
-facts, inferences and remaining uncertainty. If access was partial, describe what was actually read.
-A source list alone leaves the engineering decision unfinished.
+## Stress-test and synthesize
 
-Stop when further reading is unlikely to change the choice or the agreed budget is reached.
-If evidence is insufficient, give the safest reversible next step and what would settle the question.
-Keep the result in the requested format. No automatic report files, external posts or delegation.
+Actively try to change your own mind. Look for counterexamples, regressions, rejected designs,
+upstream bugs and workloads where the leading approach loses. Ask what a maintainer will have to
+debug a year from now. Reconcile conflicting evidence by scope, version and strength, and keep
+genuine unresolved disagreements visible.
+
+Compare strong candidates on the same real case. When combining ideas beats picking a single winner,
+synthesize the compatible mechanisms across references into a coherent technical model or design
+direction. For each idea worth carrying forward, name the problem it solves, how it works, what it
+assumes and whether to **adopt**, **adapt** (and how) or **leave behind** (and why).
+
+If a deciding unknown remains, resolve it with the smallest authorized, isolated local check;
+otherwise name the check and outcome that would reverse the recommendation. Never treat published
+benchmarks as local measurements or launch heavy jobs on the strength of a research request.
+
+## Deliver usable understanding
+
+Lead with the mental model, finding or recommended direction and its main trade-offs. Tie important
+claims to exact primary sources at stable versions or revisions when possible, and separate observed
+facts, inferences and remaining uncertainty. If access was partial, state what you actually read.
+
+A link list or surface summary leaves the job unfinished: explain how the core mechanisms work, why
+polished works make those choices and what concretely changes in how we should understand or build
+the target. Stop when further reading is unlikely to change the understanding or decision, or when
+the agreed budget is reached. Keep the result in the requested format, with no unsolicited report
+files, external posts or unasked delegation.
