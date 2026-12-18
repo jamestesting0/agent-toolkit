@@ -43,6 +43,7 @@ Manual commands run **only when you ask** and stay out of automatic skill discov
 
 - [**Deep Init**](INSTALL.md#deep-init) — maps where changes belong, which rules apply and how to verify them in `AGENTS.md` and project guides.
 - [**Garden Codebase**](INSTALL.md#garden-codebase) — audits repository health and cleanliness, revamps messy structure in verified waves, adds mechanical checks and turns recurring bugs into guardrails.
+- [**Polish Loop**](INSTALL.md#polish-loop) — improves a real user task through focused, evidence-led passes without losing what already works.
 
 ---
 

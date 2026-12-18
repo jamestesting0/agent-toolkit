@@ -1,0 +1,6 @@
+interface:
+  display_name: "Polish Loop"
+  short_description: "Polish real work and verify the gains without regressions"
+  default_prompt: "Use $polish-loop for a focused polish pass. Start with the real user task, preserve what already works, and show what improved."
+policy:
+  allow_implicit_invocation: false

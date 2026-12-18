@@ -8,8 +8,8 @@ Choose the agent running the session, even when using a client like T3 Code. Use
 `--agents codex`, `--agents claude`, `--agents antigravity` or `--agents cursor`.
 Ask which agent only if the session is ambiguous. The examples install for Codex.
 Omit `--agents codex` to install for all four. To add the optional
-[manual commands](#manual-commands) (Deep Init and Garden Codebase), include `--with-manual`
-on the first install (or `--manual <name>` / `--with-deep-init` for a specific command).
+[manual commands](#manual-commands), include `--with-manual` on the first install or
+select a specific command with `--manual <name>` (`--with-deep-init` is a shortcut for Deep Init).
 
 **Windows (PowerShell or Command Prompt)**
 
@@ -93,7 +93,7 @@ directory containing the policy and eight everyday skills.
 
 ## Manual commands
 
-Manual commands run only on explicit request. You can use either one directly from this checkout
+Manual commands run only on explicit request. Use any of them directly from this checkout
 in any agent by replacing the example path with the full path to its `SKILL.md`.
 
 ### Deep Init
@@ -121,12 +121,25 @@ Use garden-codebase at /path/to/agent-toolkit/manual/garden-codebase/SKILL.md to
 Use “audit this repo”, “audit this repo and check past threads”, “harden and tidy this repo”,
 “revamp this codebase” or “encode that mistake into the repo”.
 
+### Polish Loop
+
+[Polish Loop](manual/polish-loop/SKILL.md) helps you refine a product, feature or deliverable by
+using it first, making focused improvements and replaying the real task without losing what
+already works.
+
+```text
+Use polish-loop at /path/to/agent-toolkit/manual/polish-loop/SKILL.md to polish the mobile draft flow.
+```
+
+Say “a quick pass” for a narrow fix, “to the max” for a deeper review, or “review only” to keep
+the project unchanged.
+
 ### Installing native manual commands
 
-For native commands with each client’s invocation controls, add `--with-manual` (or
-`--manual deep-init`, `--manual garden-codebase`, or `--with-deep-init`) to the preview and install
-commands. Use `$deep-init` / `$garden-codebase` in Codex, or `/deep-init` / `/garden-codebase` in
-Claude Code and Cursor.
+Add `--with-manual` to preview and install all manual commands, or select a specific one with
+`--manual deep-init`, `--manual garden-codebase` or `--manual polish-loop`. Use `$deep-init`,
+`$garden-codebase` or `$polish-loop` in Codex, and the same names with a `/` prefix in Claude Code
+and Cursor.
 
 The eight everyday skills keep their normal locations. Manual commands use the selected clients’
 own skills directories under `$CODEX_HOME` (default `~/.codex`), `~/.claude` and `~/.cursor`.
