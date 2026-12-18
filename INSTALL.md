@@ -131,7 +131,7 @@ already works.
 Use polish-loop at /path/to/agent-toolkit/manual/polish-loop/SKILL.md to polish the mobile draft flow.
 ```
 
-Say “a quick pass” for a narrow fix, “to the max” for a deeper review, or “review only” to keep
+Say “a quick pass” for a narrow fix, “to the max” for a deeper polish pass, or “review only” to keep
 the project unchanged.
 
 ### Installing native manual commands
