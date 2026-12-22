@@ -121,6 +121,7 @@ class Installer(unittest.TestCase):
                     for base in (
                         self.codex / "skills",
                         self.claude,
+                        self.home / ".gemini/config/skills",
                         self.home / ".cursor/skills",
                     )
                 ]
@@ -146,10 +147,15 @@ class Installer(unittest.TestCase):
     def test_polish_loop_explicit_install_and_update(self):
         args = ("install", "--copy", "--manual", "polish-loop", "--skills", "research")
         source = self.repo / "manual/polish-loop/SKILL.md"
-        native = (self.codex / "skills", self.claude, self.home / ".cursor/skills")
-        excluded = (self.shared, self.home / ".gemini/config/skills")
+        native = (
+            self.codex / "skills",
+            self.claude,
+            self.home / ".gemini/config/skills",
+            self.home / ".cursor/skills",
+        )
+        excluded = (self.shared,)
         preview = self.cli(*args, "--dry-run")
-        self.assertIn("manual/polish-loop/SKILL.md", preview.replace("\\", "/"))
+        self.assertIn("manual/polish-loop", preview.replace("\\", "/"))
         for base in (*native, *excluded):
             self.assertFalse(base.exists())
 
@@ -182,24 +188,78 @@ class Installer(unittest.TestCase):
             self.assertFalse(os.path.lexists(base / "polish-loop"))
 
     def test_manual_skill_respects_selected_host(self):
-        self.cli("install", "--agents", "antigravity", "--with-deep-init", fails=True)
-        self.cli("install", "--agents", "antigravity", "--with-manual", fails=True)
         self.cli("install", "--with-manual", "--manual", "garden-codebase", fails=True)
         self.assertFalse(self.shared.exists())
+        self.cli("install", "--agents", "antigravity", "--with-manual", "--skills", "research")
+        for name in ("deep-init", "garden-codebase", "polish-loop"):
+            installed = (
+                self.home / ".gemini/config/skills" / name / "SKILL.md"
+            ).read_text(encoding="utf-8")
+            self.assertIn(
+                "disable-model-invocation: true", installed.split("---", 2)[1].splitlines()
+            )
+            self.assertFalse((self.shared / name).exists())
+        self.assertFalse(self.claude.exists())
+        self.assertFalse((self.codex / "skills").exists())
+        self.assertFalse((self.home / ".cursor").exists())
+        self.cli("uninstall")
+        for name in ("deep-init", "garden-codebase", "polish-loop"):
+            self.assertFalse(os.path.lexists(self.home / ".gemini/config/skills" / name))
+
         self.cli("install", "--agents", "codex", "--with-deep-init")
         self.assertTrue((self.codex / "skills/deep-init/SKILL.md").is_file())
         self.assertFalse((self.codex / "skills/garden-codebase").exists())
         self.assertFalse(self.claude.exists())
+        self.assertEqual(list((self.home / ".gemini/config/skills").iterdir()), [])
         self.assertFalse((self.home / ".cursor").exists())
         self.assertFalse((self.shared / "deep-init").exists())
         self.cli("uninstall")
 
+    def test_update_backfills_newly_supported_manual_host(self):
+        self.cli(
+            "install",
+            "--agents",
+            "antigravity",
+            "claude",
+            "codex",
+            "--with-manual",
+            "--skills",
+            "research",
+        )
+        manifest = self.home / ".local/share/agent-toolkit/install.json"
+        data = json.loads(manifest.read_text())
+        for name in ("deep-init", "garden-codebase", "polish-loop"):
+            dest = self.home / ".gemini/config/skills" / name
+            dest.unlink()
+            data["links"].pop(str(dest))
+        manifest.write_text(json.dumps(data))
+
+        self.cli("update", "--local")
+        for name in ("deep-init", "garden-codebase", "polish-loop"):
+            self.assertTrue((self.home / ".gemini/config/skills" / name / "SKILL.md").is_file())
+            self.assertTrue((self.claude / name / "SKILL.md").is_file())
+            self.assertTrue((self.codex / "skills" / name / "SKILL.md").is_file())
+            self.assertFalse((self.shared / name).exists())
+        updated = json.loads(manifest.read_text())
+        codex_manual = [
+            dest
+            for dest, resource in updated["links"].items()
+            if resource == "manual/garden-codebase" and str(self.codex) in dest
+        ]
+        self.assertEqual(codex_manual, [str(self.codex / "skills/garden-codebase")])
+        self.cli("uninstall")
+
     def test_with_manual_syncs_added_and_retired_manual_commands(self):
         self.cli("install", "--with-manual", "--skills", "research")
+        native = (
+            self.codex / "skills",
+            self.claude,
+            self.home / ".gemini/config/skills",
+            self.home / ".cursor/skills",
+        )
         for name in ("deep-init", "garden-codebase", "polish-loop"):
             self.assertFalse((self.shared / name).exists())
-            self.assertFalse((self.home / ".gemini/config/skills" / name).exists())
-            for base in (self.codex / "skills", self.claude, self.home / ".cursor/skills"):
+            for base in native:
                 installed = (base / name / "SKILL.md").read_text(encoding="utf-8")
                 self.assertIn("disable-model-invocation: true", installed.split("---", 2)[1].splitlines())
                 metadata = (base / name / "agents/openai.yaml").read_text(encoding="utf-8")
@@ -210,11 +270,11 @@ class Installer(unittest.TestCase):
         shutil.copytree(self.repo / "manual/garden-codebase", self.repo / "manual/extra-cmd")
         shutil.rmtree(self.repo / "manual/garden-codebase")
         self.cli("update", "--local")
-        for base in (self.codex / "skills", self.claude, self.home / ".cursor/skills"):
+        for base in native:
             self.assertTrue((base / "extra-cmd/SKILL.md").is_file())
             self.assertFalse(os.path.lexists(base / "garden-codebase"))
         self.cli("uninstall")
-        for base in (self.codex / "skills", self.claude, self.home / ".cursor/skills"):
+        for base in native:
             self.assertFalse(os.path.lexists(base / "extra-cmd"))
             self.assertFalse(os.path.lexists(base / "deep-init"))
             self.assertFalse(os.path.lexists(base / "polish-loop"))
@@ -244,7 +304,12 @@ class Installer(unittest.TestCase):
         for name in ("garden-codebase", "polish-loop"):
             shutil.copytree(ROOT / "manual" / name, self.repo / "manual" / name)
         self.cli("update", "--local")
-        for base in (self.codex / "skills", self.claude, self.home / ".cursor/skills"):
+        for base in (
+            self.codex / "skills",
+            self.claude,
+            self.home / ".gemini/config/skills",
+            self.home / ".cursor/skills",
+        ):
             self.assertTrue((base / "deep-init/SKILL.md").is_file())
             self.assertTrue((base / "garden-codebase/SKILL.md").is_file())
             self.assertTrue((base / "polish-loop/SKILL.md").is_file())

@@ -28,6 +28,7 @@ CODEX_HOME = Path(os.getenv("CODEX_HOME") or HOME / ".codex").absolute()
 PRIVATE_SKILLS = {
     "codex": CODEX_HOME / "skills",
     "claude": HOME / ".claude/skills",
+    "antigravity": HOME / ".gemini/config/skills",
     "cursor": HOME / ".cursor/skills",
 }
 
@@ -44,7 +45,7 @@ def copy_resource(source, dest):
 
 
 def stage_manual(bundle, name):
-    # Codex uses agents/openai.yaml. Claude Code and Cursor read the frontmatter.
+    # Codex uses agents/openai.yaml. Claude Code, Antigravity and Cursor read the frontmatter.
     resource = f"manual/{name}"
     dest = bundle / resource
     source = ROOT / resource
@@ -197,7 +198,7 @@ def follows_manual(record):
 def manual_private_root(record, host):
     if host != "codex":
         return PRIVATE_SKILLS[host]
-    known = {PRIVATE_SKILLS["claude"], PRIVATE_SKILLS["cursor"]}
+    known = {path for name, path in PRIVATE_SKILLS.items() if name != "codex"}
     for dest, resource in record["links"].items():
         if resource.startswith("manual/"):
             parent = Path(dest).parent
@@ -242,10 +243,11 @@ def updated_targets(record, follow_defaults, follow_manual):
         existing = [k for k, v in record["links"].items() if v == resource]
         for dest in existing:
             links[dest] = resource
-        if not existing:
-            for host in record["hosts"]:
-                if host in PRIVATE_SKILLS:
-                    links[str(manual_private_root(record, host) / name)] = resource
+        for host in record["hosts"]:
+            if host in PRIVATE_SKILLS:
+                dest = str(manual_private_root(record, host) / name)
+                if dest not in links:
+                    links[dest] = resource
     for path in links.keys() - record["links"].keys():
         if os.path.lexists(path):
             raise SystemExit(f"New skill conflicts with existing path: {path}")
@@ -343,19 +345,19 @@ def main():
     install.add_argument(
         "--with-manual",
         action="store_true",
-        help="register all manual commands in Codex, Claude Code or Cursor",
+        help="register all manual commands in selected agents",
     )
     available_manual = available_manual_skills()
     install.add_argument(
         "--manual",
         nargs="+",
         choices=available_manual,
-        help="register selected manual commands in Codex, Claude Code or Cursor",
+        help="register selected manual commands in selected agents",
     )
     install.add_argument(
         "--with-deep-init",
         action="store_true",
-        help="register the manual Deep Init command in Codex, Claude Code or Cursor",
+        help="register the manual Deep Init command in selected agents",
     )
     install.add_argument("--agents", nargs="+", choices=HOSTS, default=HOSTS)
     available = available_skills()
@@ -437,18 +439,6 @@ def run(args, parser):
         )
         links = targets(hosts, names, args.instructions)
         if manual_names:
-            if "antigravity" in hosts:
-                if len(manual_names) == 1:
-                    name = manual_names[0]
-                    message = f"Antigravity: invoke {name} by path at {ROOT / 'manual' / name / 'SKILL.md'}"
-                else:
-                    paths = ", ".join(
-                        str(ROOT / "manual" / name / "SKILL.md") for name in manual_names
-                    )
-                    message = f"Antigravity: invoke manual commands by path: {paths}"
-                if hosts == ["antigravity"]:
-                    parser.error(message)
-                print(message)
             for host in hosts:
                 if host in PRIVATE_SKILLS:
                     for name in manual_names:

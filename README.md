@@ -69,7 +69,7 @@ Installed into shared discovery. Describe the outcome you want and the agent app
 
 ## Manual commands
 
-Kept in host-private directories so they never fire on their own. Invoke them explicitly as `$name` in Codex, `/name` in Claude Code and Cursor, or by path in Antigravity ([setup guide](INSTALL.md#manual-commands)).
+Kept in host-private directories so they never fire on their own. Invoke them explicitly as `$name` in Codex, or `/name` in Claude Code, Antigravity and Cursor ([setup guide](INSTALL.md#manual-commands)).
 
 #### [Deep Init](manual/deep-init/SKILL.md)
 - Traces real entry points, state owners and recovery paths into compact task-indexed `AGENTS.md` and scoped docs, separating enforced rules from observed patterns.

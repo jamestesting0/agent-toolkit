@@ -138,10 +138,12 @@ the project unchanged.
 
 Add `--with-manual` to preview and install all manual commands, or select a specific one with
 `--manual deep-init`, `--manual garden-codebase` or `--manual polish-loop`. Use `$deep-init`,
-`$garden-codebase` or `$polish-loop` in Codex, and the same names with a `/` prefix in Claude Code
-and Cursor.
+`$garden-codebase` or `$polish-loop` in Codex, and the same names with a `/` prefix in Claude Code,
+Antigravity (including T3 Code) and Cursor.
 
-The eight everyday skills keep their normal locations. Manual commands use the selected clients’
-own skills directories under `$CODEX_HOME` (default `~/.codex`), `~/.claude` and `~/.cursor`.
-This keeps them out of shared discovery. On Antigravity use the file paths above, even for a
-multi-client installation. Existing installations can also use the paths without reinstalling.
+The eight everyday skills keep their normal locations. Manual commands use each selected client’s
+own skills directory under `$CODEX_HOME` (default `~/.codex`), `~/.claude`, `~/.gemini/config` and
+`~/.cursor`. This keeps them out of `~/.agents/skills/` shared discovery while staging
+`disable-model-invocation: true` (and Codex's `allow_implicit_invocation: false`) so they only run
+when explicitly invoked. Existing installations can also use the file paths above without
+reinstalling.
