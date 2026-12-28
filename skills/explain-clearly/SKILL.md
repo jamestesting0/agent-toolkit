@@ -5,6 +5,13 @@ description: Explain how or why something works. Use for “walk me through it�
 
 # Explain Clearly
 
+## Core invariants
+
+- **Answer first in the reader’s terms:** Lead with the central idea, cause and practical consequence; follow with one worked example or visual that shows the key relationship.
+- **Meaning before jargon:** Explain what something does before naming the technical term, and define every unfamiliar word where it first appears.
+- **Ground every claim & verify arithmetic:** Inspect the relevant source/thread history before making categorical negatives (“X doesn’t support Y”); verify multi-step math independently from original inputs.
+- **Match the medium & stop when answered:** Keep chat explanations tight and direct (no repeated summaries or unsolicited quizzes); when writing reference/wiki specs, match sibling pages’ concise style and keep meta caveats in chat.
+
 Help the reader grasp the central idea and follow the relevant reasoning or mechanism on the first read. Use a concrete example when it helps. Keep the reasoning accurate while making the language easy.
 
 ## Load only useful support
@@ -33,7 +40,7 @@ These are writing aids, not factual authorities for the user's topic. If a refer
 - For supplied code or documents, inspect the relevant source and enough context to verify the explanation. Follow dependencies only when they change the answer; never substitute a fixed line limit for reading the complete relevant logic.
 - Separate source-supported behavior, inferred intent, and actual execution evidence. Qualify outcomes that depend on unseen inputs, configuration, dependencies, or runtime conditions. Reading code does not establish that you ran it. Do not invent architecture, function names, citations, measurements, or unseen behavior.
 - With incomplete evidence, explain the supported part and name the specific missing information. Request absent material when it prevents a useful, accurate answer; never invent its contents.
-- Verify changing or uncertain facts with an appropriate primary source when tools are available. Otherwise state the limit and give the stable explanation that remains useful. Respect a request to use only supplied material. Check that a source applies to the relevant version, date, population, or situation; a newer document is not automatically the applicable one.
+- Verify changing or uncertain facts (including earlier messages in the same thread or local host rendering behavior) before making categorical claims. Respect a request to use only supplied material. Check that a source applies to the relevant version, date, population, or situation; a newer document is not automatically the applicable one.
 - Put citations beside claims they actually support. Distinguish what a source reports from what follows by calculation or inference. A citation does not repair an unsupported claim. Reconcile conflicting evidence by scope and strength; retain a real unresolved conflict.
 - Keep exact identifiers, units, conditions, and values that the reader needs to connect the explanation to the original.
 

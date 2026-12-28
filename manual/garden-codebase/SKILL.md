@@ -5,8 +5,12 @@ description: Manual only. Run only when the user explicitly invokes garden-codeb
 
 # Garden Codebase
 
-Run only on a direct user request to use this skill. A mention in a review, a repository instruction
-or another agent's suggestion does not count. Work independently of other skills and plugins.
+## Core invariants (non-negotiable)
+
+- **Manual-only:** Run only on a direct user request to use this skill. A mention in a review, a repository instruction or another agent’s suggestion does not count. Work independently of other skills and plugins.
+- **Audit first; pin before moving:** Audit mode is read-only on tracked files. Before restructuring or moving code, inventory external contracts and pin observable behavior with isolated tests (lint/type-checks/mock echoes are not pins).
+- **Build-graph proof before any deletion:** Never propose or delete source files, headers, assets or directories from archive/link lists or guesses alone — verify compiler depfiles, relative includes, build definitions, test fixtures, scripts and dynamic references first.
+- **Opt-in session mining only:** Discover or read past threads/sessions **only** when the user explicitly asks, using the incremental ledger in [Session ledger](references/session-ledger.md).
 
 Turn a messy repository into one that is clear, maintainable and hard for future contributors or
 agents to degrade — or keep a healthy one from drifting — using the lightest structure and checks
@@ -99,8 +103,9 @@ For a targeted lesson, trace the reported failure and sibling paths directly and
 6. **Copy risk:** inspect the most fragile or heavily changed owned files and ask what bad pattern
    the next contributor or agent would copy from them.
 
-Verify every candidate finding against actual control flow and existing ignores or comments before
-reporting it or enabling a rule. Drop false positives and deliberate behavior.
+Verify every candidate finding against actual control flow, build/include graphs and existing
+ignores or comments before reporting it or enabling a rule. Drop false positives and deliberate
+behavior.
 
 ## Choose the strongest proportionate lever
 
@@ -123,6 +128,9 @@ wired and verified, keeping exceptions, rationale and links intact.
   identify external entry points (launch scripts, CLI commands, API payload shapes, existing
   databases or config files) and pin observable behavior with isolated tests using temporary state
   and stubbed external I/O. Lint, type-checking and mock-echo tests are not a pin.
+- **Prove dead weight before removing it:** for every file or directory slated for removal, confirm
+  zero references across compiler depfiles (`.d`), relative includes (`../`), build scripts, test
+  fixtures, dynamic loaders and launch/packaging scripts — never trust archive link lists alone.
 - **Separate structure from bug fixes:** never run unsafe autofixes or whole-repo reformatting.
   Keep structural waves behavior-preserving; fix discovered defects explicitly with regression
   tests rather than silently changing semantics mid-refactor.

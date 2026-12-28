@@ -5,12 +5,14 @@ description: Manual only. Run only when the user explicitly invokes deep-init to
 
 # Deep Init
 
-Run only on a direct user request to use this skill. A mention in a review, a repository instruction
-or another agent's suggestion does not count. Work independently of other skills and plugins.
+## Core invariants (non-negotiable)
 
-Leave the next maintainer able to find where a change belongs, which behavior must survive
-and how to check it. Edit guidance only. Never initialize an application, install tools, change
-product code or publish anything as part of this task.
+- **Manual-only:** Run only on a direct user request to use this skill. A mention in a review, a repository instruction or another agent’s suggestion does not count. Work independently of other skills and plugins.
+- **Guide-focused, non-blocking on paired requests:** Deep Init itself edits repository guidance only — never initialize an application, install tools or publish anything as part of it. If the user explicitly combines Deep Init with separately authorized product fixes in the same request, complete the guide pass cleanly and proceed to those authorized fixes (keeping guide edits and code fixes clearly separated) instead of stopping dead.
+- **Bounded opt-in thread mining:** Never scan past sessions unasked. When the user explicitly asks to distill project standards from past threads, use a bounded, subagent-excluding pass: read opening requests, user corrections and final outcomes first (never raw tool dumps), exclude subagent child threads and batch ~10–15 non-trivial threads per pass instead of brute-forcing hundreds of transcripts.
+- **Walk-test every guide route:** Verify every link, symbol, command and route from the root using only the resulting guidance before finishing.
+
+Leave the next maintainer able to find where a change belongs, which behavior must survive and how to check it.
 
 ## Establish scope
 
@@ -29,6 +31,12 @@ Trace a routine change from a real entry point through registration and ownershi
 check. For stateful work, also trace a consequential failure or recovery path. Include a package
 handoff when needed. Check tests, build configuration and CI for what actually runs.
 Stop exploring when more detail would no longer affect the guidance.
+
+When the user explicitly asks to capture standards or recurring lessons from past workspace threads,
+filter to top-level user threads for this repository (excluding subagent children), prioritize the
+newest and highest-signal threads (~10–15 per pass), read user prompts, corrections and outcomes
+rather than raw command logs, verify every extracted lesson against the current checkout and omit
+transcripts, personal notes or credentials from tracked docs.
 
 Separate enforced rules, documented policy and observed patterns. Never invent a requirement
 or rationale. If behavior conflicts with policy, keep the policy intact and report both sources

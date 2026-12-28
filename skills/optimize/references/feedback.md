@@ -20,17 +20,20 @@ check earlier helps only if its inputs are ready and runner capacity allows it.
   actionable failures early. Keep independent checks moving while useful work remains. Avoid
   launching a duplicate job when the right revision is already being checked. Prefer completion
   notifications to repeated status checks. Before waiting, identify the decision the result blocks.
-- **Repeated setup.** Find the step repeated per test, worker or job. Narrow expensive fixtures to
-  consumers. Share only safe inputs. Compare restore and upload costs with fresh setup. Verify
-  cache invalidation on source, dependency, toolchain and environment changes that affect results.
-- **Too much work per edit.** Trace actual dependencies. Before changing selection rules, verify
-  representative edits to docs, source, shared configuration, generated inputs and renamed files.
-  Include indirect consumers. Fall back to broader coverage when impact is unknown. Confirm
-  required checks still report for each relevant event. A label edit may need only a rendered
-  check locally. A shared parser change may affect every consumer despite a one-line diff.
-- **A slow tail.** Inspect per-test setup, execution and teardown. Balance shards by observed
-  duration. Check isolation, database capacity and queue delays before increasing concurrency.
-  Compare total compute as well as elapsed time.
+- **Repeated setup & cold builds.** Find the step repeated per test, worker or job. Narrow expensive
+  fixtures to consumers. Reuse persistent incremental build directories, fast build generators and
+  compiler caches (`ccache`/`sccache`, incremental toolchains) across runs and parallel lanes
+  instead of spinning up throwaway multi-GB cold build trees per worker. Verify cache invalidation
+  on source, dependency, toolchain and environment changes that affect results.
+- **Too much work per edit.** Trace actual dependencies and match check weight to the changed layer
+  (don’t rebuild giant simulations for unrelated UI/script edits). Before changing selection rules,
+  verify representative edits to docs, source, shared configuration, generated inputs and renamed
+  files. Include indirect consumers. Fall back to broader coverage when impact is unknown. Confirm
+  required checks still report for each relevant event.
+- **A slow tail & host contention.** Inspect per-test setup, execution and teardown. Balance shards
+  by observed duration. Check isolation, database capacity, disk headroom, GPU contention and queue
+  delays before increasing concurrency — throttling parallel heavy browser/GPU jobs prevents host
+  hangs and noisy timings. Compare total compute as well as elapsed time.
 - **Reruns.** Separate flaky tests, infrastructure failures and deterministic defects. Fix the
   cause. Preserve failure visibility and test isolation. A retry that hides a race can increase
   both runtime and risk.

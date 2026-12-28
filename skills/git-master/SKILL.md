@@ -5,9 +5,12 @@ description: "Manage commits, pushes, branches, worktrees, history, recovery, co
 
 # Git Master
 
-Identify the requested endpoint. A commit stays local unless publication was requested.
-A push does not imply a PR. A review does not authorize edits or a merge. Honor explicit
-holds and reuse authorization already given for this work.
+## Core invariants (non-negotiable)
+
+- **Respect the exact endpoint:** A commit stays local unless push was requested; a push does not imply a PR; a review never authorizes edits or a merge. Honor explicit holds and reuse authorization already given.
+- **Preserve mixed ownership:** Never clear the index, stash or clobber unrelated edits or already-staged work. Check for in-progress merges/rebases before staging.
+- **Verify after the final edit:** Re-run formatters/linters and affected tests (including cross-language callers) after the *last* edit before committing or pushing a release.
+- **Audit the full outgoing range:** Inspect every outgoing commit and net diff before pushing the exact reviewed SHA to the confirmed remote and branch; never force-push automatically.
 
 - For a PR, stack, remote checks or hosted merge, read [Pull requests](references/pull-requests.md).
 - For history questions, recovery, conflicts, worktrees or a rewrite, read
@@ -45,10 +48,11 @@ stop dependent operations, diagnose and retry safely. Recheck state after a hand
    specific overlap. For example, if a teammate has staged a schema change and you fixed a
    handler, check whether the handler relies on that schema before committing it alone.
    Never clear the index or stash another person's work to simplify the task.
-4. Check the candidate for whitespace errors and leftover conflict markers. Reuse valid checks.
+4. Check the candidate for whitespace errors and leftover conflict markers. Re-run formatters and
+   affected checks after the final edit (reuse valid runs only when nothing changed since).
    If unrelated edits could have influenced the tests, verify the isolated result.
-   For a conditional gate, resolve
-   authorized blockers and recheck before committing. Leave an inconclusive gate open.
+   For a conditional gate, resolve authorized blockers and recheck before committing. Leave an
+   inconclusive gate open.
 5. Respect hooks; never bypass them with `--no-verify` without explicit authorization. If a hook
    edits files, inspect the change and repeat affected checks. Verify the resulting commit against
    the reviewed candidate and check what remains staged or dirty. If the intended change is already

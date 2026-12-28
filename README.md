@@ -23,7 +23,7 @@ Follow INSTALL.md. Preview first and ask before replacing existing files.
 Keep my personal instructions intact. Verify the install and report the location.
 ```
 
-Works on Windows, macOS and Linux with one Python script: reversible links or copies, automatic conflict backups, and `./agent-toolkit update` to sync added or retired skills without touching your own.
+Works on Windows, macOS and Linux with one Python script: reversible links or copies, automatic conflict backups, in-place selection updates, and self-updating `./agent-toolkit update` to sync added or retired skills without touching your own.
 
 ## Everyday skills
 
@@ -32,39 +32,39 @@ Installed into shared discovery. Describe the outcome you want and the agent app
 ### Understand and decide
 
 #### [Research](skills/research/SKILL.md)
-- Maps competing approaches across primary sources, papers, specs and polished implementations to build deep technical understanding before choosing or building.
+- Checks local ground truth and empirical limits first, then maps competing approaches across primary sources, papers, specs and polished implementations before choosing or building.
 - Extracts the non-obvious craft behind strong works (representations, invariants, edge cases and evaluation setups), stress-tests claims under matched conditions, and synthesizes what to adopt, adapt or leave behind.
 
 #### [Explain Clearly](skills/explain-clearly/SKILL.md)
 - Answers first in the reader's terms, defines concepts by behavior before naming the jargon, and traces one worked example instead of narrating line by line.
-- Verifies multi-step arithmetic independently from the original inputs and picks the trace, table or diagram that makes the relationship visible.
+- Grounds claims in source/thread evidence, verifies multi-step arithmetic independently from original inputs, and picks the trace, table or diagram that makes the relationship visible.
 
 ### Build and improve
 
 #### [Karpathy Guidelines](skills/karpathy-guidelines/SKILL.md)
-- Works backward from observable behavior and failure invariants before writing code, stripping speculative layers and pass-through helpers.
-- Checks sibling paths for the shared root cause, and verifies regression tests fail before the fix and assert lasting effects rather than mock calls.
+- Reproduces before diagnosing, consolidates shared mechanisms before duplicating surfaces, and sweeps all cross-language and integration callers before changing contracts.
+- Rejects circular oracles, verifies regression tests fail before the fix and assert lasting effects on real boundaries, and re-runs formatters and affected checks after the final edit.
 
 #### [Optimize](skills/optimize/SKILL.md)
-- Questions the whole workflow or approach before tuning individual steps: cuts unnecessary work, separates deterministic checks from judgment, and automates only after simplifying.
-- Measures waiting, rework and bottlenecks under matched workloads, and backs out any change whose end-to-end gain vanishes or breaks a guarantee.
+- Profiles end-to-end user journeys on realistic populated data before touching microbenchmarks, forbids proxy-metric substitution, and audits uncovered scope on zero-gain checklists before packaging.
+- Rethinks clumsy workflows from zero base, reuses persistent incremental build trees, and backs out any change whose end-to-end gain vanishes or breaks a guarantee.
 
 #### [UI Clarity](skills/ui-clarity/SKILL.md)
-- Preserves user data, permissions and working flows before styling, giving every visible label, status and error message a concrete job.
-- Enforces real surface details across lists, editors, dialogs and async flows: keeping filters on Back, protecting dirty edits after failures, separating pending from saved state, and returning keyboard focus cleanly.
+- Enforces native-system and asset fidelity first, treats UI drafts as high-craft rather than placeholder slop, and strips meta/demo disclaimers, native tooltips and stacked chrome before shipping.
+- Preserves working flows, spatial button-slot continuity, hover/focus polish and full-bleed mobile adaptation across lists, editors, dialogs, graphs and walkthroughs.
 
 ### Verify and ship
 
 #### [Visual Review](skills/visual-review/SKILL.md)
-- Inspects real rendered captures at reading size across 320 to 1440 px viewports, themes, 200% zoom and interrupted motion instead of trusting code or pixel-diff scores.
-- Rejects blank or half-rendered frames, walks live journeys forward and back, and separates ship blockers from style preferences.
+- Treats green browser tests and zero linter findings as insufficient for visual craft; inspects zoomed component pixels, live overlays, alignment, icon-family parity, hover states and paired desktop/mobile views.
+- Tests real mobile engines, rotation, continuous scroll stability and graphics recovery (or marks untested engines explicitly unverified), and labels diagnostic captures of pre-existing builds clearly.
 
 #### [Review Work](skills/review-work/SKILL.md)
-- Treats every proposed fix as a hypothesis and tries to disprove its own blockers against real callers, write predicates and cleanup paths before raising them.
-- Catches green tests that still let broken writes slip through, and bounds independent review loops so they converge.
+- Never turns a review into unasked edits, challenges every proposed fix and peer bug claim against ground truth, and refuses to rubber-stamp `Pass` when real user journeys or target environments were skipped.
+- Catches green tests that hide real-boundary failures and bounds independent review loops and model fallbacks cleanly.
 
 #### [Git Master](skills/git-master/SKILL.md)
-- Isolates mixed-ownership diffs without stashing or clobbering unrelated local edits, and audits the full outgoing commit range before pushing the exact reviewed SHA.
+- Isolates mixed-ownership diffs without stashing or clobbering unrelated local edits, re-verifies after the final edit, and audits the full outgoing commit range before pushing the exact reviewed SHA.
 - Handles stacked PRs, squash-merged bases, CI checks and merge readiness while respecting explicit holds.
 
 ## Manual commands
@@ -72,17 +72,16 @@ Installed into shared discovery. Describe the outcome you want and the agent app
 Kept in host-private directories so they never fire on their own. Invoke them explicitly as `$name` in Codex, or `/name` in Claude Code, Antigravity and Cursor ([setup guide](INSTALL.md#manual-commands)).
 
 #### [Deep Init](manual/deep-init/SKILL.md)
-- Traces real entry points, state owners and recovery paths into compact task-indexed `AGENTS.md` and scoped docs, separating enforced rules from observed patterns.
-- Walk-tests every route from the root using only the guides it wrote, fixing navigation gaps before finishing.
+- Traces real entry points, state owners and recovery paths into compact task-indexed `AGENTS.md` and scoped docs, walk-testing every route from the root before finishing.
+- Supports bounded, subagent-excluding opt-in thread mining when explicitly asked to capture repo standards, without blocking separately authorized fixes paired in the same request.
 
 #### [Garden Codebase](manual/garden-codebase/SKILL.md)
-- Inventories external contracts and pins behavior with isolated tests before reorganizing crowded folders or messy architecture in small, working waves.
-- Encodes recurring bugs up an enforcement ladder (types and schemas, automated checks and ratchets, canonical helpers, tests, and prose last) and cleans tracked clutter without guessing on uncertain files.
-- Mines past agent sessions only when explicitly asked, tracking analyzed threads incrementally in a gitignored `.local/garden-codebase/` ledger.
+- Inventories external contracts, pins behavior with isolated tests, and requires build-graph/compiler-dependency proof before proposing or deleting files in small, working waves.
+- Encodes recurring bugs up an enforcement ladder (types and schemas, automated checks and ratchets, canonical helpers, tests, and prose last) and tracks opt-in past-session lessons in a gitignored `.local/garden-codebase/` ledger.
 
 #### [Polish Loop](manual/polish-loop/SKILL.md)
-- Drives the real product interactively first across empty, slow, messy-input and recovery states instead of writing synthetic harnesses up front, and refuses to edit blindly when verification is blocked.
-- Captures before-and-after proof on rebuilt artifacts across reversible rounds, stops on diminishing returns, and forbids cosmetic masking, numeric polish scores or demo-only regressions.
+- Confirms the surface uses real native assets and drives the product interactively first across empty, slow, messy-input and recovery states instead of writing synthetic harnesses up front.
+- Enforces a real-user domain-completeness and micro-craft bar across reversible rounds, protects working sibling views, and forbids cosmetic masking or numeric polish scores.
 
 ---
 
