@@ -8,7 +8,7 @@ Choose the agent running the session, even when using a client like T3 Code. Use
 `--agents codex`, `--agents claude`, `--agents antigravity` or `--agents cursor`.
 Ask which agent only if the session is ambiguous. The examples install for Codex.
 Omit `--agents codex` to install for all four. To add the optional
-[manual commands](#manual-commands), include `--with-manual` on the first install or
+[manual commands](#manual-commands), include `--with-manual` on install or
 select a specific command with `--manual <name>` (`--with-deep-init` is a shortcut for Deep Init).
 
 **Windows (PowerShell or Command Prompt)**
@@ -32,13 +32,14 @@ If Python is on your PATH, `python agent-toolkit` works too. For any command bel
 
 Installation defaults to the eight everyday skills, with personal instructions left alone. To select a
 subset, use e.g. `./agent-toolkit install --agents codex claude --skills research optimize`.
-Choose your options on the first install. Uninstall and reinstall to change the selection.
+You can also change your selection in place later with `update` flags (`--with-manual`, `--manual`,
+`--no-manual`, `--agents`, `--skills`, `--all-skills`, `--instructions`, `--no-instructions`).
 
 | Harness | Global skills | Optional personal policy |
 | --- | --- | --- |
 | [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills/` | `$CODEX_HOME/AGENTS.md`, defaulting to `~/.codex/AGENTS.md` |
 | [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` | `~/.claude/CLAUDE.md` |
-| [Antigravity](https://antigravity.google/docs/skills/) | `~/.agents/skills/` | `~/.gemini/config/AGENTS.md` |
+| [Antigravity](https://antigravity.google/docs/skills/) | `~/.gemini/config/skills/` (plus `~/.agents/skills/` for cross-agent sharing) | `~/.gemini/config/AGENTS.md` |
 | [Cursor](https://cursor.com/docs/skills) | `~/.agents/skills/` | Manually merge preferences in [User Rules](https://cursor.com/docs/rules) |
 
 Windows installs managed copies without administrator rights, Developer Mode or a Unix shell.
@@ -46,7 +47,10 @@ On macOS and Linux the manager links to one shared copy by default. Use `install
 choose copies instead. Updates preserve this choice and refresh all managed destinations.
 
 Here `~` means your user profile, typically `%USERPROFILE%` on Windows. If a skill is missing
-in a fresh session, check for same-name overrides in host-specific folders.
+in a fresh session, check for same-name overrides in host-specific folders. Windows and WSL2
+have separate home directories (`%USERPROFILE%` vs. `/home/<user>`), so run `install` and
+`update` separately in each environment you use. If you configure a secondary Codex profile
+with a separate `homePath` (outside `$CODEX_HOME`), keep its `AGENTS.md` synced separately.
 
 ### Personal instructions and existing files
 
@@ -56,9 +60,17 @@ always manual.
 
 With Antigravity selected, `--instructions` also manages `~/.agents/AGENTS.md` and the
 global instructions of initialized local T3 Code Antigravity profiles. Run `update`
-after adding a profile. Updates preserve existing unmanaged instructions. Start a fresh
-conversation to check discovery. The CLI reads the shared directory. T3 Code also scans
-`~/.gemini/config/skills/`, so the installer registers each selected skill there too.
+after adding a profile. Updates automatically adopt existing profile `AGENTS.md` files whose
+contents or link target already match the managed policy, and preserve genuinely customized
+files untouched. Start a fresh conversation to check discovery. Antigravity CLI and T3 Code
+scan `~/.gemini/config/skills/` globally (`.agents/skills/` is workspace-scoped), so the
+installer registers each selected skill there as a per-skill entry rather than linking the
+whole directory.
+
+If any host-private skills folder (`~/.gemini/config/skills`, `~/.codex/skills`, `~/.claude/skills`
+or `~/.cursor/skills`) is itself a symlink or Windows junction pointing to `~/.agents/skills`,
+replace that folder link with a real directory before installing or updating so manual commands
+never leak into shared discovery and third-party installers do not collide.
 
 If any destination is occupied, installation stops before changing your files. Preview the
 same options with `--dry-run`. Only use `--replace` if you want **all listed conflicts** moved
@@ -73,15 +85,16 @@ and installation state live under `~/.local/share/agent-toolkit/`.
 ./agent-toolkit uninstall    # remove managed links and restore backed-up paths
 ```
 
-Each `update` adds new default skills and removes retired ones. Installs made with `--skills`
-stay limited to the selected skills. Installs made with `--with-manual` (or older installs that
-enabled the full manual catalog at that revision) also add new manual commands and remove retired
-ones; explicit `--manual` or `--with-deep-init` selections stay limited to those commands. Both
-modes migrate `git` to `git-master`, restore displaced files when a skill retires and leave
-personal instructions as configured.
-A conflicting new destination stops the update. Older installs follow defaults if their recorded
-selection matches the full catalog at the installed revision. If upgrading from the old installer,
-pull the latest checkout first with `git pull --ff-only origin main` on a clean main branch.
+Each `update` re-executes the updated installer automatically if `git pull` changed `agent-toolkit`
+itself, so new migrations run immediately in one pass. `update` adds new default skills and removes
+retired ones when following defaults; installs made with `--skills` stay limited to the selected
+skills unless you pass `--all-skills` or a new `--skills` list. Installs made with `--with-manual`
+(or older installs that enabled the full manual catalog at that revision) also sync added and
+retired manual commands; explicit `--manual` or `--with-deep-init` selections stay scoped unless you
+pass `update --with-manual`, `update --manual ...` or `update --no-manual`. Both modes migrate `git`
+to `git-master`, restore displaced files when a skill or host is removed and keep personal
+instructions as configured unless changed with `--instructions` or `--no-instructions`.
+A conflicting unmanaged destination stops the update.
 
 Use `update --local` for a reviewed checkout
 or an earlier revision without pulling. If an installed file or link changes locally, update and
@@ -136,10 +149,10 @@ the project unchanged.
 
 ### Installing native manual commands
 
-Add `--with-manual` to preview and install all manual commands, or select a specific one with
-`--manual deep-init`, `--manual garden-codebase` or `--manual polish-loop`. Use `$deep-init`,
-`$garden-codebase` or `$polish-loop` in Codex, and the same names with a `/` prefix in Claude Code,
-Antigravity (including T3 Code) and Cursor.
+Add `--with-manual` to preview and install all manual commands (or run `./agent-toolkit update --with-manual`
+on an existing install), or select a specific one with `--manual deep-init`, `--manual garden-codebase`
+or `--manual polish-loop`. Use `$deep-init`, `$garden-codebase` or `$polish-loop` in Codex, and the
+same names with a `/` prefix in Claude Code, Antigravity (including T3 Code) and Cursor.
 
 The eight everyday skills keep their normal locations. Manual commands use each selected client’s
 own skills directory under `$CODEX_HOME` (default `~/.codex`), `~/.claude`, `~/.gemini/config` and

@@ -419,6 +419,290 @@ class Installer(unittest.TestCase):
         self.cli("install", "--copy", "--replace", "--skills", "research")
         self.cli("uninstall")
 
+    def test_update_reexecs_updated_installer_script(self):
+        # Simulate an older checkout pulling an upstream commit that edits agent-toolkit
+        # AND adds a new manual command; the newly pulled script must execute in one pass.
+        shutil.rmtree(self.repo / "manual/garden-codebase")
+        shutil.rmtree(self.repo / "manual/polish-loop")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "single manual command baseline")
+        self.git("clone", "-q", ".", "../client")
+        client = self.root / "client"
+
+        # Install from client at baseline (with --with-deep-init, legacy manifest without follow_manual)
+        upstream = self.repo
+        self.repo = client
+        self.cli("install", "--with-deep-init", "--skills", "research")
+        manifest = self.home / ".local/share/agent-toolkit/install.json"
+        data = json.loads(manifest.read_text())
+        data.pop("follow_manual", None)
+        manifest.write_text(json.dumps(data))
+
+        # Upstream updates agent-toolkit itself (adding a distinct marker line) AND adds manual commands.
+        self.repo = upstream
+        for name in ("garden-codebase", "polish-loop"):
+            shutil.copytree(ROOT / "manual" / name, self.repo / "manual" / name)
+        script = self.repo / "agent-toolkit"
+        text = script.read_text(encoding="utf-8")
+        marker = 'print("REEXEC_MARKER_VERIFIED")'
+        script.write_text(
+            text.replace('print("Verified", revision, "in", STATE)', f'{marker}\n        print("Verified", revision, "in", STATE)'),
+            encoding="utf-8",
+        )
+        self.git("add", "-A")
+        self.git("commit", "-qm", "self-update script and add manual commands")
+
+        # 1. Plain `update` must re-exec the newly pulled script AND auto-upgrade legacy
+        #    full-manual installs without passing --with-manual.
+        self.repo = client
+        out = self.cli("update")
+        self.assertIn("REEXEC_MARKER_VERIFIED", out)
+        for base in (
+            self.codex / "skills",
+            self.claude,
+            self.home / ".gemini/config/skills",
+            self.home / ".cursor/skills",
+        ):
+            self.assertTrue((base / "deep-init/SKILL.md").is_file())
+            self.assertTrue((base / "garden-codebase/SKILL.md").is_file())
+            self.assertTrue((base / "polish-loop/SKILL.md").is_file())
+        updated = json.loads(manifest.read_text())
+        self.assertTrue(updated["follow_manual"])
+
+        # 2. A second self-update must also forward explicit update flags (--no-manual) across re-exec.
+        self.repo = upstream
+        script.write_text(
+            script.read_text(encoding="utf-8").replace("REEXEC_MARKER_VERIFIED", "REEXEC_FLAGS_VERIFIED"),
+            encoding="utf-8",
+        )
+        self.git("commit", "-qam", "second self-update script change")
+        self.repo = client
+        out2 = self.cli("update", "--no-manual")
+        self.assertIn("REEXEC_FLAGS_VERIFIED", out2)
+        for base in (
+            self.codex / "skills",
+            self.claude,
+            self.home / ".gemini/config/skills",
+            self.home / ".cursor/skills",
+        ):
+            self.assertFalse(os.path.lexists(base / "deep-init"))
+            self.assertFalse(os.path.lexists(base / "garden-codebase"))
+            self.assertFalse(os.path.lexists(base / "polish-loop"))
+        self.cli("uninstall")
+
+    def test_aliased_private_skills_root_rejected(self):
+        def make_dir_link(link_path: Path, target_path: Path):
+            link_path.parent.mkdir(parents=True, exist_ok=True)
+            if os.name == "nt":
+                subprocess.run(
+                    ["cmd", "/c", "mklink", "/J", str(link_path), str(target_path)],
+                    check=True,
+                    capture_output=True,
+                )
+            else:
+                link_path.symlink_to(target_path)
+
+        def remove_dir_link(link_path: Path):
+            if os.name == "nt":
+                os.rmdir(link_path)
+            else:
+                link_path.unlink()
+
+        # 0. Dangling links BEFORE ~/.agents/skills even exists must fail cleanly with zero leaks!
+        gemini_skills = self.home / ".gemini/config/skills"
+        make_dir_link(gemini_skills, self.shared)
+        self.cli("install", "--agents", "antigravity", "--with-manual", "--skills", "research", fails=True)
+        self.assertFalse(self.shared.exists())
+        remove_dir_link(gemini_skills)
+
+        make_dir_link(self.codex / "skills", self.shared)
+        self.cli("install", "--agents", "codex", "--with-deep-init", "--skills", "research", fails=True)
+        self.assertFalse(self.shared.exists())
+        remove_dir_link(self.codex / "skills")
+
+        # 1. Existing ~/.agents/skills + ~/.gemini/config/skills -> ~/.agents/skills must fail cleanly.
+        self.shared.mkdir(parents=True)
+        make_dir_link(gemini_skills, self.shared)
+        self.cli("install", "--agents", "antigravity", "--with-manual", "--skills", "research", fails=True)
+        self.assertFalse((self.shared / "deep-init").exists())
+        self.assertFalse((self.shared / "research").exists())
+        remove_dir_link(gemini_skills)
+
+        # 2. Symlinked ancestor (~/.claude -> ~/.agents) must fail cleanly on single-host claude install.
+        make_dir_link(self.home / ".claude", self.home / ".agents")
+        self.cli("install", "--agents", "claude", "--with-manual", "--skills", "research", fails=True)
+        self.assertFalse((self.shared / "deep-init").exists())
+        remove_dir_link(self.home / ".claude")
+
+        # 3. Caught during update when a host root is aliased later.
+        self.cli("install", "--agents", "codex", "--skills", "research")
+        make_dir_link(self.codex / "skills", self.shared)
+        self.cli("update", "--local", "--with-manual", fails=True)
+        self.assertFalse((self.shared / "deep-init").exists())
+        remove_dir_link(self.codex / "skills")
+        self.cli("uninstall")
+
+        # 4. Circular symlink loop fails cleanly (no unhandled Python traceback).
+        if os.name != "nt":
+            loop_a = self.home / ".gemini/config/skills"
+            loop_b = self.home / ".gemini/config/loop_target"
+            loop_a.parent.mkdir(parents=True, exist_ok=True)
+            loop_a.symlink_to(loop_b)
+            loop_b.symlink_to(loop_a)
+            res = subprocess.run(
+                [sys.executable, "agent-toolkit", "install", "--agents", "antigravity", "--skills", "research"],
+                cwd=self.repo,
+                env=self.env,
+                encoding="utf-8",
+                capture_output=True,
+            )
+            self.assertNotEqual(res.returncode, 0)
+            self.assertNotIn("Traceback", res.stderr)
+            loop_a.unlink()
+            loop_b.unlink()
+
+    def test_update_adopts_matching_antigravity_policy_and_preserves_custom(self):
+        for mode in ([], ["--copy"]):
+            if not mode and os.name == "nt":
+                continue
+            with self.subTest(mode=mode):
+                self.cli("install", *mode, "--agents", "antigravity", "--instructions", "--skills", "research")
+                profile_copy = self.home / ".t3/userdata/providers/antigravity/prof-copy"
+                profile_link = self.home / ".t3/userdata/providers/antigravity/prof-link"
+                profile_custom = self.home / ".t3/userdata/providers/antigravity/prof-custom"
+                for prof in (profile_copy, profile_link, profile_custom):
+                    (prof / "antigravity-acp").mkdir(parents=True)
+                    (prof / "config").mkdir(parents=True)
+
+                copy_path = profile_copy / "config/AGENTS.md"
+                link_path = profile_link / "config/AGENTS.md"
+                custom_path = profile_custom / "config/AGENTS.md"
+                custom_path.write_bytes(b"custom user instructions")
+                current_policy = self.home / ".local/share/agent-toolkit/current/AGENTS.md"
+                # Test BOTH a byte-identical regular file AND (on POSIX) a matching symlink in BOTH modes.
+                copy_path.write_bytes(current_policy.read_bytes())
+                if os.name != "nt":
+                    link_path.symlink_to(current_policy)
+                else:
+                    link_path.write_bytes(current_policy.read_bytes())
+
+                out = self.cli("update", "--local")
+                self.assertIn("Preserved unmanaged instructions", out)
+                manifest = json.loads((self.home / ".local/share/agent-toolkit/install.json").read_text())
+                self.assertIn(str(copy_path), manifest["links"])
+                self.assertIn(str(link_path), manifest["links"])
+                self.assertNotIn(str(custom_path), manifest["links"])
+
+                # Subsequent AGENTS.md edit must update BOTH adopted profiles while preserving custom.
+                source_policy = self.repo / "instructions/AGENTS.md"
+                orig_bytes = source_policy.read_bytes()
+                source_policy.write_bytes(orig_bytes + b"\nUpdated policy line.\n")
+                self.cli("update", "--local")
+                self.assertEqual(copy_path.read_bytes(), source_policy.read_bytes())
+                self.assertEqual(link_path.read_bytes(), source_policy.read_bytes())
+                self.assertEqual(custom_path.read_bytes(), b"custom user instructions")
+
+                self.cli("uninstall")
+                self.assertFalse(os.path.lexists(copy_path))
+                self.assertFalse(os.path.lexists(link_path))
+                self.assertEqual(custom_path.read_bytes(), b"custom user instructions")
+                for prof in (profile_copy, profile_link, profile_custom):
+                    shutil.rmtree(prof)
+                source_policy.write_bytes(orig_bytes)
+
+    @unittest.skipIf(os.name == "nt", "POSIX symlink test")
+    def test_update_adopts_equivalent_per_skill_symlink(self):
+        self.cli("install", "--agents", "codex", "--skills", "research")
+        gemini_skills = self.home / ".gemini/config/skills"
+        gemini_skills.mkdir(parents=True)
+        # Equivalent per-skill symlink pointing via ~/.agents/skills/research -> CURRENT/skills/research
+        (gemini_skills / "research").symlink_to(self.shared / "research")
+        self.cli("update", "--local", "--agents", "codex", "antigravity")
+        current = self.home / ".local/share/agent-toolkit/current"
+        self.assertEqual((gemini_skills / "research").readlink(), current / "skills/research")
+        self.cli("uninstall")
+        self.assertFalse(os.path.lexists(gemini_skills / "research"))
+
+    def test_update_in_place_reconfiguration_and_status_hint(self):
+        self.codex.mkdir(parents=True)
+        orig_policy = self.codex / "AGENTS.md"
+        orig_policy.write_bytes(b"original codex policy")
+        self.cli(
+            "install",
+            "--copy",
+            "--replace",
+            "--agents",
+            "codex",
+            "--with-deep-init",
+            "--skills",
+            "research",
+            "--instructions",
+        )
+        status_out = self.cli("status")
+        self.assertIn("Additional manual commands available:", status_out)
+        self.assertIn("garden-codebase", status_out)
+        self.assertIn("polish-loop", status_out)
+
+        # Mutual-exclusion flag checks
+        self.cli("update", "--local", "--skills", "research", "--all-skills", fails=True)
+        self.cli("update", "--local", "--with-manual", "--no-manual", fails=True)
+        self.cli("update", "--local", "--instructions", "--no-instructions", fails=True)
+
+        # Expand in place: add antigravity, all manual commands, all everyday skills, and instructions.
+        self.cli(
+            "update",
+            "--local",
+            "--agents",
+            "codex",
+            "antigravity",
+            "--all-skills",
+            "--with-manual",
+            "--instructions",
+        )
+        self.assertTrue((self.home / ".gemini/config/skills/visual-review/SKILL.md").is_file())
+        self.assertTrue((self.home / ".gemini/config/skills/visual-review/references/craft-checklist.md").is_file())
+        self.assertTrue((self.home / ".gemini/config/skills/polish-loop/SKILL.md").is_file())
+        self.assertTrue((self.codex / "AGENTS.md").is_file())
+        self.assertTrue((self.home / ".gemini/config/AGENTS.md").is_file())
+        self.assertNotIn("Additional manual commands available:", self.cli("status"))
+
+        # Shrink in place: --no-instructions must restore original backed-up codex AGENTS.md!
+        self.cli(
+            "update",
+            "--local",
+            "--agents",
+            "codex",
+            "--skills",
+            "research",
+            "--no-manual",
+            "--no-instructions",
+        )
+        self.assertFalse(os.path.lexists(self.codex / "skills/deep-init"))
+        self.assertEqual(orig_policy.read_bytes(), b"original codex policy")
+        self.assertFalse(os.path.lexists(self.home / ".gemini/config/skills/research"))
+        self.assertTrue((self.shared / "research/SKILL.md").is_file())
+        self.cli("uninstall")
+        self.assertEqual(orig_policy.read_bytes(), b"original codex policy")
+
+    def test_adopt_rollback_on_partial_apply_failure(self):
+        self.cli("install", "--copy", "--agents", "antigravity", "--instructions", "--skills", "research")
+        profile = self.home / ".t3/userdata/providers/antigravity/prof-rb"
+        (profile / "antigravity-acp").mkdir(parents=True)
+        (profile / "config").mkdir(parents=True)
+        adopted = profile / "config/AGENTS.md"
+        current_policy = self.home / ".local/share/agent-toolkit/current/AGENTS.md"
+        adopted_bytes = current_policy.read_bytes()
+        adopted.write_bytes(adopted_bytes)
+        # Block claude skills parent with a regular file so adding claude fails mid-apply AFTER adopting!
+        (self.home / ".claude").write_bytes(b"blocker")
+        self.cli("update", "--local", "--agents", "antigravity", "claude", fails=True)
+        # Adopted profile file and previous install must both survive intact.
+        self.assertEqual(adopted.read_bytes(), adopted_bytes)
+        self.cli("status")
+        (self.home / ".claude").unlink()
+        self.cli("uninstall")
+        shutil.rmtree(profile)
+
 
 if __name__ == "__main__":
     unittest.main()

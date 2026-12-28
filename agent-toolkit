@@ -44,6 +44,17 @@ def copy_resource(source, dest):
         shutil.copy2(source, dest)
 
 
+def is_link_or_reparse(path):
+    try:
+        info = path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return bool(
+        stat.S_ISLNK(info.st_mode)
+        or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    )
+
+
 def stage_manual(bundle, name):
     # Codex uses agents/openai.yaml. Claude Code, Antigravity and Cursor read the frontmatter.
     resource = f"manual/{name}"
@@ -77,12 +88,9 @@ def stage(bundle, names, policy=True):
 
 def matches_copy(path, source):
     # Reject links and Windows junctions before walking a managed directory.
-    info = path.lstat()
-    if (
-        stat.S_ISLNK(info.st_mode)
-        or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-    ):
+    if is_link_or_reparse(path):
         return False
+    info = path.lstat()
     if source.is_file():
         return stat.S_ISREG(info.st_mode) and path.read_bytes() == source.read_bytes()
     return (
@@ -112,6 +120,58 @@ def antigravity_policies():
             yield profile.parent / "config/AGENTS.md"
 
 
+def resolve_checked(path):
+    try:
+        resolved = path.resolve()
+        if os.name == "nt":
+            # Python's ntpath._getfinalpathname_nonstrict returns dangling junction
+            # targets raw (preserving 8.3 short names like RUNNER~1); resolve a
+            # second time after stripping any \\?\ prefix to canonicalize ancestors.
+            text = str(resolved)
+            if text.startswith("\\\\?\\UNC\\"):
+                resolved = Path("\\\\" + text[8:])
+            elif text.startswith("\\\\?\\"):
+                resolved = Path(text[4:])
+            resolved = resolved.resolve()
+        return resolved
+    except RuntimeError as exc:
+        raise SystemExit(f"Cannot resolve link path {path}: {exc}") from exc
+
+
+def check_aliased_skill_roots(links):
+    """Fail cleanly when a private skills folder aliases shared skills or another root."""
+    shared_root = HOME / ".agents/skills"
+    shared_resolved = resolve_checked(shared_root)
+    by_resolved = {}
+    for dest, resource in links.items():
+        if not resource.startswith(("skills/", "manual/")):
+            continue
+        parent = Path(dest).parent
+        resolved = resolve_checked(parent)
+        if resource.startswith("manual/") and resolved == shared_resolved:
+            raise SystemExit(
+                f"Manual skills directory aliases shared skills: {parent} -> {resolved}. "
+                f"Replace {parent} with a real directory (moving any non-toolkit items inside it) "
+                "before running install or update."
+            )
+        if resource.startswith("skills/") and parent != shared_root and resolved == shared_resolved:
+            raise SystemExit(
+                f"Skills directory aliases shared skills: {parent} -> {resolved}. "
+                f"Replace {parent} with a real directory (keeping any non-toolkit items as per-skill "
+                "entries) before running install or update."
+            )
+        by_resolved.setdefault(resolved, set()).add(parent)
+    for resolved, parents in sorted(by_resolved.items(), key=lambda kv: str(kv[0])):
+        if len(parents) > 1:
+            aliased = sorted(p for p in parents if is_link_or_reparse(p))
+            target_desc = ", ".join(str(p) for p in (aliased or sorted(parents)))
+            raise SystemExit(
+                f"Skills directory link aliases another target root: {target_desc} -> {resolved}. "
+                "Replace that directory link/junction with a real directory (keeping any non-toolkit "
+                "items as per-skill entries) before running install or update."
+            )
+
+
 def targets(hosts, names, policy):
     links = {}
     for name in names:
@@ -119,7 +179,7 @@ def targets(hosts, names, policy):
         if any(host != "claude" for host in hosts):
             links[HOME / ".agents" / resource] = resource
         if "antigravity" in hosts:
-            # T3 scans this directory separately from the CLI's shared skills.
+            # Antigravity CLI and T3 Code scan ~/.gemini/config/skills/ globally.
             links[HOME / ".gemini/config" / resource] = resource
         if "claude" in hosts:
             links[HOME / ".claude" / resource] = resource
@@ -195,73 +255,140 @@ def follows_manual(record):
     return bool(previous) and previous == installed
 
 
-def manual_private_root(record, host):
-    if host != "codex":
-        return PRIVATE_SKILLS[host]
+def recorded_codex_home(record):
+    if "codex" not in record["hosts"]:
+        return CODEX_HOME
     known = {path for name, path in PRIVATE_SKILLS.items() if name != "codex"}
+    t3_ag_root = HOME / ".t3/userdata/providers/antigravity"
     for dest, resource in record["links"].items():
         if resource.startswith("manual/"):
             parent = Path(dest).parent
             if parent not in known:
-                return parent
+                return parent.parent
     antigravity = set(antigravity_policies()) | {HOME / ".gemini/config/AGENTS.md"}
     for dest, resource in record["links"].items():
         if resource == "AGENTS.md":
             path = Path(dest)
-            if path != HOME / ".claude/CLAUDE.md" and path not in antigravity:
-                return path.parent / "skills"
-    return PRIVATE_SKILLS["codex"]
+            if (
+                path != HOME / ".claude/CLAUDE.md"
+                and path not in antigravity
+                and not path.is_relative_to(t3_ag_root)
+            ):
+                return path.parent
+    return CODEX_HOME
 
 
-def updated_targets(record, follow_defaults, follow_manual):
+def manual_private_root(record, host):
+    if host != "codex":
+        return PRIVATE_SKILLS[host]
+    return recorded_codex_home(record) / "skills"
+
+
+def matches_managed_policy(path):
+    current_policy = CURRENT / "AGENTS.md"
+    if not current_policy.is_file():
+        return False
+    if path.is_symlink():
+        return path.exists() and resolve_checked(path) == resolve_checked(current_policy)
+    return (
+        not is_link_or_reparse(path)
+        and path.is_file()
+        and path.read_bytes() == current_policy.read_bytes()
+    )
+
+
+def matches_managed_link(path, resource, copies):
+    target = CURRENT / resource
+    if copies or not target.exists():
+        return False
+    return path.is_symlink() and path.exists() and resolve_checked(path) == resolve_checked(target)
+
+
+def updated_targets(
+    record,
+    hosts,
+    follow_defaults,
+    selected_skills,
+    follow_manual,
+    selected_manual,
+    policy,
+):
     available = available_skills()
     if not available:
         raise SystemExit("No default skills found. Check the checkout before updating.")
-    names = available
-    if not follow_defaults:
-        selected = set(record["skills"])
+    if follow_defaults:
+        names = available
+    else:
+        selected = set(selected_skills)
         if "git" in selected and "git" not in available:
             selected.add("git-master")
         names = sorted(selected.intersection(available))
-    links = targets(record["hosts"], names, False)
-    # Keep the original policy locations even if CODEX_HOME changed.
-    links.update(
-        {
-            k: v
-            for k, v in record["links"].items()
-            if not v.startswith(("skills/", "manual/"))
-        }
-    )
+
+    links = targets(hosts, names, False)
+
+    if policy:
+        # Preserve original policy locations for hosts that remain selected (even if CODEX_HOME changed).
+        host_policy_paths = {}
+        if "codex" in hosts:
+            host_policy_paths[recorded_codex_home(record) / "AGENTS.md"] = "AGENTS.md"
+        if "claude" in hosts:
+            host_policy_paths[HOME / ".claude/CLAUDE.md"] = "AGENTS.md"
+        if "antigravity" in hosts:
+            host_policy_paths[HOME / ".gemini/config/AGENTS.md"] = "AGENTS.md"
+        # Keep any previously managed T3 Antigravity profile policy files while antigravity stays selected.
+        if "antigravity" in hosts:
+            for dest, resource in record["links"].items():
+                if resource == "AGENTS.md":
+                    p = Path(dest)
+                    if p != HOME / ".claude/CLAUDE.md" and p != recorded_codex_home(record) / "AGENTS.md":
+                        links[dest] = resource
+        for dest, resource in host_policy_paths.items():
+            links[str(dest.absolute())] = resource
+
     available_manual = available_manual_skills()
     manual_names = (
         available_manual
         if follow_manual
-        else sorted(set(installed_manual_skills(record)).intersection(available_manual))
+        else sorted(set(selected_manual).intersection(available_manual))
     )
     for name in manual_names:
         resource = f"manual/{name}"
-        existing = [k for k, v in record["links"].items() if v == resource]
-        for dest in existing:
-            links[dest] = resource
-        for host in record["hosts"]:
+        for host in hosts:
             if host in PRIVATE_SKILLS:
                 dest = str(manual_private_root(record, host) / name)
-                if dest not in links:
-                    links[dest] = resource
-    for path in links.keys() - record["links"].keys():
+                links[dest] = resource
+
+    check_aliased_skill_roots(links)
+
+    copies = record.get("copies", False)
+    adopt = set()
+    for path in sorted(links.keys() - record["links"].keys()):
         if os.path.lexists(path):
-            raise SystemExit(f"New skill conflicts with existing path: {path}")
-    if record["policy"] and "antigravity" in record["hosts"]:
+            resource = links[path]
+            if resource == "AGENTS.md" and matches_managed_policy(Path(path)):
+                adopt.add(path)
+                continue
+            if resource != "AGENTS.md" and matches_managed_link(Path(path), resource, copies):
+                adopt.add(path)
+                continue
+            kind = "New target" if resource == "AGENTS.md" else "New skill"
+            raise SystemExit(f"{kind} conflicts with existing path: {path}")
+
+    if policy and "antigravity" in hosts:
         for path in antigravity_policies():
             if str(path) in links:
                 continue
             if os.path.lexists(path):
-                if path.resolve() != (CURRENT / "AGENTS.md").resolve():
+                if matches_managed_policy(path):
+                    links[str(path)] = "AGENTS.md"
+                    adopt.add(str(path))
+                else:
                     print("Preserved unmanaged instructions:", path)
                 continue
             links[str(path)] = "AGENTS.md"
+
     backups = {k: v for k, v in record["backups"].items() if k in links}
-    return names, manual_names, links, backups
+    return names, manual_names, links, backups, adopt
 
 
 def check_install(record):
@@ -293,7 +420,7 @@ def move(source, destination, undo):
     undo.callback(destination.rename, source)
 
 
-def apply(record, new, bundle, work):
+def apply(record, new, bundle, work, adopt=()):
     copies = new and new.get("copies")
     if copies:
         for i, resource in enumerate(new["links"].values()):
@@ -308,12 +435,14 @@ def apply(record, new, bundle, work):
                     move(Path(name), work / f"link-{i}", undo)
                 if removed and name in record["backups"]:
                     move(Path(record["backups"][name]), Path(name), undo)
+            for j, name in enumerate(sorted(adopt)):
+                move(Path(name), work / f"adopted-{j}", undo)
             move(CURRENT, work / "previous", undo)
             move(RECORD, work / "old.json", undo)
         if new:
             move(bundle, CURRENT, undo)
             for i, (name, resource) in enumerate(new["links"].items()):
-                if record and not copies and name in record["links"]:
+                if record and not copies and name in record["links"] and name not in adopt:
                     continue
                 path = Path(name)
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -375,6 +504,43 @@ def main():
     update.add_argument(
         "--local", action="store_true", help="use this checkout without pulling"
     )
+    update.add_argument(
+        "--agents", nargs="+", choices=HOSTS, help="update selected agents in place"
+    )
+    update.add_argument(
+        "--skills", nargs="+", choices=available, help="select specific everyday skills"
+    )
+    update.add_argument(
+        "--all-skills",
+        action="store_true",
+        help="follow all default everyday skills",
+    )
+    update.add_argument(
+        "--with-manual",
+        action="store_true",
+        help="follow all manual commands in selected agents",
+    )
+    update.add_argument(
+        "--manual",
+        nargs="+",
+        choices=available_manual,
+        help="select specific manual commands in selected agents",
+    )
+    update.add_argument(
+        "--no-manual",
+        action="store_true",
+        help="remove managed manual commands",
+    )
+    update.add_argument(
+        "--instructions",
+        action="store_true",
+        help="enable managed personal policy files",
+    )
+    update.add_argument(
+        "--no-instructions",
+        action="store_true",
+        help="remove managed personal policy files",
+    )
     commands.add_parser("status")
     commands.add_parser("uninstall")
     args = parser.parse_args()
@@ -390,13 +556,17 @@ def main():
     if args.action == "status" or getattr(args, "dry_run", False):
         return run(args, parser)
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    reexec_cmd = None
     with (STATE / "lock").open("a") as lock:
         if os.name == "nt":
             lock.seek(0)
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         else:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        run(args, parser)
+        reexec_cmd = run(args, parser)
+    if reexec_cmd:
+        env = dict(os.environ, AGENT_TOOLKIT_REEXEC="1")
+        raise SystemExit(subprocess.run(reexec_cmd, cwd=ROOT, env=env).returncode)
 
 
 def run(args, parser):
@@ -419,7 +589,16 @@ def run(args, parser):
 
     if args.action == "status":
         print("Installation verified. Checkout:", git("rev-parse", "--short", "HEAD"))
+        if installed_manual and not follows_manual(record):
+            missing = sorted(set(available_manual_skills()) - set(installed_manual))
+            if missing:
+                print(
+                    "Additional manual commands available:",
+                    ", ".join(missing),
+                    "(enable with: update --with-manual)",
+                )
         return
+    adopt = set()
     if args.action == "install":
         if args.with_manual and (args.manual or args.with_deep_init):
             parser.error(
@@ -449,9 +628,12 @@ def run(args, parser):
                 or record["hosts"] != hosts
                 or (copies and not record.get("copies"))
             ):
-                parser.error("Uninstall before changing the selection.")
+                parser.error(
+                    "Already installed with a different selection. Use update flags to change it in place, or uninstall first."
+                )
             print("Already installed. Use update to refresh.")
             return
+        check_aliased_skill_roots(links)
         backups = {}
         action = "Copy:" if copies else "Link:"
         for i, (name, resource) in enumerate(links.items()):
@@ -467,6 +649,12 @@ def run(args, parser):
                 "Existing paths left intact. Review conflicts before using --replace."
             )
     elif args.action == "update":
+        if args.skills and args.all_skills:
+            parser.error("Use --skills or --all-skills, not both.")
+        if sum(bool(flag) for flag in (args.with_manual, args.manual, args.no_manual)) > 1:
+            parser.error("Choose at most one of --with-manual, --manual, or --no-manual.")
+        if args.instructions and args.no_instructions:
+            parser.error("Use --instructions or --no-instructions, not both.")
         if not args.local:
             if git("branch", "--show-current") != "main" or git(
                 "status", "--porcelain"
@@ -474,18 +662,64 @@ def run(args, parser):
                 parser.error(
                     "Update needs a clean main checkout. Use --local for a local build."
                 )
+            script_path = Path(__file__).resolve()
+            before_script = script_path.read_bytes()
             git("pull", "--ff-only", "origin", "main")
             if git("rev-parse", "HEAD") != git("rev-parse", "FETCH_HEAD"):
                 parser.error(
                     "Local main has unpublished commits. Use --local to install them."
                 )
+            if (
+                script_path.read_bytes() != before_script
+                and os.environ.get("AGENT_TOOLKIT_REEXEC") != "1"
+            ):
+                # Re-exec the newly pulled installer before touching install.json so
+                # new migrations and legacy catalog detection run with updated code.
+                forwarded = [arg for arg in sys.argv[2:] if arg != "--local"]
+                return [sys.executable, str(script_path), "update", "--local", *forwarded]
         copies = record.get("copies", False)
-        hosts = record["hosts"]
-        follow_defaults = follows_defaults(record)
-        follow_manual = follows_manual(record)
-        names, manual_names, links, backups = updated_targets(
-            record, follow_defaults, follow_manual
+        hosts = sorted(set(args.agents)) if args.agents else record["hosts"]
+        if args.all_skills:
+            follow_defaults = True
+            selected_skills = available_skills()
+        elif args.skills:
+            follow_defaults = False
+            selected_skills = sorted(set(args.skills))
+        else:
+            follow_defaults = follows_defaults(record)
+            selected_skills = record["skills"]
+
+        if args.with_manual:
+            follow_manual = True
+            selected_manual = available_manual_skills()
+        elif args.manual:
+            follow_manual = False
+            selected_manual = sorted(set(args.manual))
+        elif args.no_manual:
+            follow_manual = False
+            selected_manual = []
+        else:
+            follow_manual = follows_manual(record)
+            selected_manual = installed_manual_skills(record)
+
+        if args.instructions:
+            policy = True
+        elif args.no_instructions:
+            policy = False
+        else:
+            policy = record["policy"]
+
+        names, manual_names, links, backups, adopt = updated_targets(
+            record,
+            hosts,
+            follow_defaults,
+            selected_skills,
+            follow_manual,
+            selected_manual,
+            policy,
         )
+        if args.instructions and "cursor" in hosts:
+            print("Cursor: merge the personal policy manually in User Rules.")
 
     with TemporaryDirectory(dir=STATE) as tmp:
         work = Path(tmp)
@@ -514,7 +748,7 @@ def run(args, parser):
             digest=digest(bundle),
         )
         if new != record:
-            apply(record, new, bundle, work)
+            apply(record, new, bundle, work, adopt=adopt)
         if record:
             previous_manual = set(installed_manual_skills(record))
             for label, changed in (
