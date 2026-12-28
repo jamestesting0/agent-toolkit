@@ -230,7 +230,10 @@ class Installer(unittest.TestCase):
         data = json.loads(manifest.read_text())
         for name in ("deep-init", "garden-codebase", "polish-loop"):
             dest = self.home / ".gemini/config/skills" / name
-            dest.unlink()
+            if dest.is_symlink():
+                dest.unlink()
+            else:
+                shutil.rmtree(dest)
             data["links"].pop(str(dest))
         manifest.write_text(json.dumps(data))
 
